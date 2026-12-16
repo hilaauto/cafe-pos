@@ -95,6 +95,15 @@ Khôi phục: dừng container, `gunzip` bản backup thành `data/cafe.db`, ch�
 
 **Quan trọng:** bản sao lưu tạo trong app (menu Sao lưu, và tự động mỗi đêm) nằm trong `data/backups`, tức **cùng volume với dữ liệu thật**. Mất ổ đĩa hoặc xoá volume là mất cả hai. Vì vậy bật **Gửi kèm sang thư mục chia sẻ qua mạng** trong trang Sao lưu (SMB `\\IP\share\thư-mục` của Windows/NAS, hoặc thư mục đã mount `/mnt/...`; khác mạng thì dùng IP Tailscale), hoặc cron `backup.sh` đẩy sang Nextcloud/NAS. Mỗi tháng thử khôi phục một bản sang máy thử (nút **Lấy về và khôi phục**) để chắc chắn dùng được. Bản sao lưu không chứa `secret.key`, nên sau khi khôi phục mọi người đăng nhập lại một lần.
 
+### Xoá dữ liệu bán hàng (dọn bản demo)
+Không có nút trong app, cố ý để chỉ người SSH được vào máy chủ mới làm được. Trên máy chủ, trong thư mục code:
+
+```bash
+sudo bash scripts/xoa-du-lieu-ban-hang.sh cafechat     # tên container của quán cần dọn
+```
+
+Script in số hoá đơn hiện có, bắt gõ lại tên container, tự sao lưu (bản "Trước khi xoá dữ liệu" trong trang Sao lưu), xoá hoá đơn + dòng món, hỏi có xoá nhật ký không (mặc định không). Thực đơn, bàn, nhân viên, cài đặt giữ nguyên. Lỡ tay: trang Sao lưu → khôi phục bản "Trước khi xoá dữ liệu".
+
 ## Chạy test tự động
 
 ```powershell
@@ -110,5 +119,6 @@ Test (41 test) dùng thư mục dữ liệu tạm, không đụng tới `data/` 
 - Host và router nên cắm UPS. App chạy trong LAN nên mất internet vẫn bán được (chỉ ảnh QR VietQR cần internet ở thiết bị hiển thị).
 - Không mở cổng 8088 ra Internet. Nếu cần xem từ xa, dùng Tailscale/WireGuard hoặc Cloudflare Tunnel (xem mục Đăng nhập từ xa).
 - Chế độ "khách/từ xa" nhận diện bằng tên miền công khai hoặc header `Cf-Connecting-IP` (có header là bị hạn chế hơn, nên giả header không lợi gì). IP để khoá đăng nhập chỉ lấy từ header khi request đến từ proxy tin cậy (`TRUSTED_PROXIES`, mặc định mạng Docker `172.16.0.0/12` và localhost, tức container cloudflared); máy trong LAN gọi thẳng cổng 8088 bị tính theo IP thật, không giả được để né khoá. Mạng Docker dùng dải khác thì đặt biến `TRUSTED_PROXIES`.
-#   c a f e - p o s  
+#   c a f e - p o s 
+ 
  

@@ -81,7 +81,7 @@
     {% for b in items %}
     <div class="bk-row {{ 'new' if b.name == new }}">
       <span><b>{{ b.created.strftime('%H:%M') }}</b> {{ b.created.strftime('%d/%m/%Y') }}</span>
-      <span><span class="lv {{ 'lv-warn' if b.kind == 'pre-restore' else '' }}">{{ b.kind_label }}</span></span>
+      <span><span class="lv {{ 'lv-warn' if b.kind in ('pre-restore', 'pre-wipe') else '' }}">{{ b.kind_label }}</span></span>
       <span class="hint">{% if b.meta %}{{ b.meta.get('items', '?') }} món · {{ b.meta.get('orders_paid', '?') }} hoá đơn{% if b.meta.get('shop') %} · {{ b.meta.shop }}{% endif %}{% else %}—{% endif %}</span>
       <span>{{ '%.1f'|format(b.size / 1e6) }} MB</span>
       <span class="bk-act">

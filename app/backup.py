@@ -26,8 +26,9 @@ from . import config
 log = logging.getLogger("backup")
 
 BACKUP_DIR = config.DATA_DIR / "backups"
-NAME_RX = re.compile(r"^cafe-backup_\d{8}-\d{6}_(manual|auto|pre-restore|upload)\.zip$")
-KINDS = {"manual": "Bấm tay", "auto": "Tự động", "pre-restore": "Trước khi khôi phục", "upload": "Tải lên"}
+NAME_RX = re.compile(r"^cafe-backup_\d{8}-\d{6}_(manual|auto|pre-restore|pre-wipe|upload)\.zip$")
+KINDS = {"manual": "Bấm tay", "auto": "Tự động", "pre-restore": "Trước khi khôi phục",
+         "pre-wipe": "Trước khi xoá dữ liệu", "upload": "Tải lên"}
 MAX_UPLOAD = 500 * 1024 * 1024          # 500 MB
 MAX_UNZIPPED = 2 * 1024 * 1024 * 1024   # chặn file zip "bom"
 APP_VERSION = "2026.12"
