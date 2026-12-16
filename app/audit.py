@@ -42,6 +42,7 @@ ACTIONS: dict[str, tuple[str, str, str]] = {
     "table_create": ("Thêm bàn", "info", "menu"),
     "user_save": ("Lưu nhân viên", "warn", "admin"),
     "user_delete": ("Xoá nhân viên", "danger", "admin"),
+    "sales_wipe": ("Xoá dữ liệu bán hàng", "danger", "admin"),
     "settings_save": ("Lưu cài đặt quán", "warn", "admin"),
     "report_export": ("Xuất Excel doanh thu", "info", "admin"),
     "backup_create": ("Tạo bản sao lưu", "info", "admin"),
