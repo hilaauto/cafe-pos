@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mã QR thực đơn · {{ cfg.SHOP_NAME }}</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ cfg.ASSET_V }}">
+  <link rel="stylesheet" href="/static/menu.css?v={{ cfg.ASSET_V }}">
+</head>
+<body class="qr-body">
+  <div class="qr-tools no-print">
+    <a class="btn" href="/menu">← Thực đơn</a>
+    <form method="get" class="inline">
+      <label class="field">Số thẻ trên 1 trang A4
+        <select name="n" onchange="this.form.submit()">{% for k in [1, 2, 4, 6, 8] %}<option {% if k == n %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+    </form>
+    <button class="btn pay" onclick="window.print()">In</button>
+    <p class="hint">Mã dẫn tới <b>{{ url }}</b>.
+      {% if from_request %}Chưa đặt địa chỉ thực đơn trong <a href="/settings">Cài đặt quán</a>, nên đang lấy theo máy mở trang này.
+      Điện thoại của khách phải mở được địa chỉ này. Nên đặt trong Cài đặt rồi mới in.{% endif %}
+      <a href="{{ url }}" target="_blank">Mở thử</a></p>
+  </div>
+  <div class="qr-sheet n{{ n }}">
+    {% for _ in range(n) %}
+    <div class="qr-card">
+      {% if cfg.LOGO %}<img class="qr-logo" src="/img/{{ cfg.LOGO }}" alt="">{% endif %}
+      <p class="qr-shop">{{ cfg.SHOP_NAME }}</p>
+      <div class="qr-code">{{ svg|safe }}</div>
+      <p class="qr-cta">Quét mã để xem thực đơn</p>
+      {% if cfg.WIFI_NAME %}<p class="qr-wifi">Wi-Fi: <b>{{ cfg.WIFI_NAME }}</b>{% if cfg.WIFI_PASS %} · MK: <b>{{ cfg.WIFI_PASS }}</b>{% endif %}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</body>
+</html>

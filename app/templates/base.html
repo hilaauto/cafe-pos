@@ -1,0 +1,91 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17332B">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="{{ '/img/' ~ cfg.LOGO if cfg.LOGO else '/pwa/icon-192.png' }}">
+  <link rel="apple-touch-icon" href="/pwa/icon-192.png?v={{ cfg.LOGO or 'mac-dinh' }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ cfg.SHOP_NAME }}">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{% block title %}{{ cfg.SHOP_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ cfg.ASSET_V }}">
+  <script src="/static/htmx.min.js?v={{ cfg.ASSET_V }}"></script>
+</head>
+<body hx-boost="true" class="{% block bodyclass %}{% endblock %}">
+  <script>document.addEventListener("htmx:afterSwap",e=>{const t=e.detail.target.querySelector?.(".toast");if(t)setTimeout(()=>t.remove(),3500)});</script>
+  {% set path = request.url.path %}
+  {% if me %}
+  <nav class="rail" aria-label="Điều hướng">
+    <span class="rail-brand" title="{{ cfg.SHOP_NAME }}">{% if cfg.LOGO %}<img src="/img/{{ cfg.LOGO }}" alt="">{% else %}{{ icon('cup', 26) }}{% endif %}</span>
+    {# Thứ tự menu = thứ tự các dòng dưới đây (máy tính: cột trái; điện thoại: thanh dưới đáy) #}
+    {% if 'doanh_thu' in perms %}<a href="/tong-quan" class="{{ 'on' if path.startswith('/tong-quan') }}">{{ icon('home', 24) }}<span>Tổng quan</span></a>{% endif %}
+    {% if 'ban' in perms and 'thanh_toan' in perms %}<a href="/quay" class="{{ 'on' if path.startswith('/quay') }}">{{ icon('wallet', 24) }}<span>Quầy</span></a>{% endif %}
+    {% if 'ban' in perms %}<a href="/?map=1" class="{{ 'on' if path == '/' or path.startswith('/t/') }}">{{ icon('tables', 24) }}<span>Bàn</span></a>{% endif %}
+    {% if 'pha_che' in perms %}<a href="/bar" class="{{ 'on' if path.startswith('/bar') }}">{{ icon('bell', 24) }}<span>Pha chế</span></a>{% endif %}
+    {% if 'thuc_don' in perms %}<a href="/menu" class="rail-wide {{ 'on' if path.startswith('/menu') }}">{{ icon('menu', 24) }}<span>Thực đơn</span></a>{% endif %}
+    {% if 'doanh_thu' in perms %}<a href="/report" class="rail-wide {{ 'on' if path.startswith('/report') }}">{{ icon('chart', 24) }}<span>Doanh thu</span></a>{% endif %}
+    {% if 'nhan_vien' in perms %}<a href="/users" class="rail-wide {{ 'on' if path.startswith('/users') }}">{{ icon('users', 24) }}<span>Nhân viên</span></a>
+    <a href="/settings" class="rail-set {{ 'on' if path.startswith('/settings') }}">{{ icon('gear', 24) }}<span>Cài đặt</span></a>
+    <a href="/logs" class="rail-set {{ 'on' if path.startswith('/logs') }}">{{ icon('log', 24) }}<span>Nhật ký</span></a>
+    <a href="/backup" class="rail-set {{ 'on' if path.startswith('/backup') }}">{{ icon('safe', 24) }}<span>Sao lưu</span></a>{% endif %}
+    <a href="/me" class="rail-me {{ 'on' if path.startswith('/me') }}" title="Tài khoản của tôi">
+      <i class="avatar">{{ me.name[:1] }}</i><span>{{ me.name }}</span></a>
+    {% set more_on = path.startswith(('/menu', '/report', '/users', '/settings', '/logs', '/backup', '/me')) %}
+    <button type="button" class="rail-more {{ 'on' if more_on }}" aria-expanded="false" aria-controls="more-sheet"
+            onclick="const s=document.getElementById('more-sheet');s.hidden=!s.hidden;this.setAttribute('aria-expanded',!s.hidden)">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Thêm</span></button>
+  </nav>
+  <div id="more-sheet" class="more-sheet" hidden onclick="if(event.target===this){this.hidden=true}">
+    <div class="more-card" role="menu" aria-label="Các mục khác">
+      <a href="/me" class="more-me"><i class="avatar">{{ me.name[:1] }}</i><span><b>{{ me.name }}</b><small>Tài khoản, đổi PIN, cài app</small></span></a>
+      <div class="more-grid">
+        {% if 'thuc_don' in perms %}<a href="/menu" class="{{ 'on' if path.startswith('/menu') }}">{{ icon('menu', 24) }}<span>Thực đơn</span></a>{% endif %}
+        {% if 'doanh_thu' in perms %}<a href="/report" class="{{ 'on' if path.startswith('/report') }}">{{ icon('chart', 24) }}<span>Doanh thu</span></a>{% endif %}
+        {% if 'nhan_vien' in perms %}
+        <a href="/users" class="{{ 'on' if path.startswith('/users') }}">{{ icon('users', 24) }}<span>Nhân viên</span></a>
+        <a href="/settings" class="{{ 'on' if path.startswith('/settings') }}">{{ icon('gear', 24) }}<span>Cài đặt</span></a>
+        <a href="/logs" class="{{ 'on' if path.startswith('/logs') }}">{{ icon('log', 24) }}<span>Nhật ký</span></a>
+        <a href="/backup" class="{{ 'on' if path.startswith('/backup') }}">{{ icon('safe', 24) }}<span>Sao lưu</span></a>
+        {% endif %}
+        <a href="/logout" hx-boost="false">{{ icon('logout', 24) }}<span>Đổi người</span></a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="stage {{ 'no-rail' if not me }}">
+    {% block content %}{% endblock %}
+  </div>
+  <div id="modal"></div>
+  {% block scripts %}{% endblock %}
+  <script>
+  // App trên màn hình chính (PWA): cần HTTPS; mở bằng http://IP trong quán thì bỏ qua
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  (() => {
+    let promptEvt = null;
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    function show() {
+      if (standalone) return;
+      document.querySelectorAll('[data-install-card]').forEach(c => {
+        const btn = c.querySelector('[data-install-btn]'), hint = c.querySelector('[data-install-hint]');
+        if (promptEvt) { c.hidden = false; btn.hidden = false; }
+        else if (ios && window.isSecureContext) { c.hidden = false; hint.textContent = 'Trên iPhone: bấm nút Chia sẻ (ô vuông có mũi tên) ở Safari → Thêm vào MH chính.'; }
+        else if (!window.isSecureContext) { c.hidden = false; hint.textContent = 'Muốn cài như ứng dụng, mở app bằng địa chỉ tên miền https:// của quán (không dùng địa chỉ IP).'; }
+      });
+    }
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEvt = e; show(); });
+    document.addEventListener('click', async e => {
+      if (!e.target.closest('[data-install-btn]') || !promptEvt) return;
+      promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null;
+      document.querySelectorAll('[data-install-card]').forEach(c => c.hidden = true);
+    });
+    addEventListener('appinstalled', () => document.querySelectorAll('[data-install-card]').forEach(c => c.hidden = true));
+    document.addEventListener('DOMContentLoaded', show); document.addEventListener('htmx:afterSettle', show);
+  })();
+  </script>
+</body>
+</html>

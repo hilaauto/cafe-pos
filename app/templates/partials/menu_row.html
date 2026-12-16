@@ -1,0 +1,24 @@
+<div class="ml-item {{ 'off' if not it.active }}" id="item-{{ it.id }}">
+  <form class="ml-photo" hx-post="/menu/item/{{ it.id }}/image" hx-encoding="multipart/form-data"
+        hx-target="#item-{{ it.id }}" hx-swap="outerHTML" hx-trigger="change" hx-indicator="#item-{{ it.id }}">
+    <label title="Chạm để chụp hoặc chọn ảnh">
+      {% if it.image %}<img src="/img/{{ it.image }}" alt="{{ it.name }}" loading="lazy">
+      {% else %}<span class="ph">+ Ảnh</span>{% endif %}
+      <input type="file" name="image" accept="image/*" hidden>
+    </label>
+    {% if it.image %}<button type="button" class="ph-del" title="Xoá ảnh" hx-post="/menu/item/{{ it.id }}/image/delete"
+      hx-target="#item-{{ it.id }}" hx-swap="outerHTML" hx-confirm="Xoá ảnh của {{ it.name }}?">×</button>{% endif %}
+  </form>
+  <form class="ml-row" hx-post="/menu/item/{{ it.id }}" hx-target="#item-{{ it.id }}" hx-swap="outerHTML">
+    <div class="ml-names">
+      <input name="name" value="{{ it.name }}" aria-label="Tên món">
+      <input name="description" value="{{ it.description }}" placeholder="Mô tả cho khách (tuỳ chọn)" aria-label="Mô tả" class="ml-desc">
+    </div>
+    <input name="price" type="number" step="any" value="{{ it.price }}" inputmode="numeric" aria-label="Giá">
+    <select name="category_id" aria-label="Nhóm">
+      {% for c in cats %}<option value="{{ c.id }}" {% if c.id == it.category_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <label class="switch" title="Đang bán"><input type="checkbox" name="active" value="true" {% if it.active %}checked{% endif %}><span></span></label>
+    <button class="btn {{ 'saved' if saved }}">{{ 'Đã lưu' if saved else 'Lưu' }}</button>
+  </form>
+</div>

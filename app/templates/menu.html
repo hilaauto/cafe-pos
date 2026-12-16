@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Thực đơn{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Thực đơn</h1>
+  <div class="bar-tools">
+    <a class="btn" href="/thuc-don" target="_blank" hx-boost="false">{{ icon('menu', 18) }} Xem thực đơn cho khách</a>
+    <a class="btn" href="/menu/qr" hx-boost="false">{{ icon('printer', 18) }} In mã QR đặt bàn</a>
+  </div>
+</header>
+
+{% if request.query_params.get('err') %}<p class="warn-msg">{{ request.query_params.get('err') }}</p>{% endif %}
+{% if request.query_params.get('welcome') %}
+<div class="welcome"><b>Bước 2: Thực đơn.</b> Thêm nhóm món (Cà phê, Trà…), rồi thêm món kèm giá và ảnh; cuối trang thêm bàn theo khu.
+  Xong thì sang <a href="/users">Nhân viên</a> để tạo tài khoản và <b>đổi PIN của chủ quán</b>.</div>
+{% endif %}
+<div class="admin-grid">
+  <section class="panel">
+    <h2>Thêm món</h2>
+    <form class="stack" method="post" action="/menu/item" enctype="multipart/form-data" hx-boost="false">
+      <label class="field">Tên món<input name="name" required placeholder="Cà phê muối"></label>
+      <label class="field">Mô tả cho khách <span class="hint">(tuỳ chọn)</span><input name="description" placeholder="Cà phê phin, kem muối béo nhẹ"></label>
+      <div class="two">
+        <label class="field">Giá (đ)<input name="price" type="number" step="any" min="0" required inputmode="numeric" placeholder="30000"></label>
+        <label class="field">Nhóm<select name="category_id">{% for c in cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% else %}<option value="">Khác (tự tạo)</option>{% endfor %}</select></label>
+      </div>
+      <label class="field">Ảnh món <span class="hint">(tuỳ chọn — chụp thẳng bằng máy tính bảng/điện thoại)</span>
+        <input type="file" name="image" accept="image/*"></label>
+      <button class="btn pay">{{ icon('plus', 18) }} Thêm vào thực đơn</button>
+    </form>
+
+    <h2>Thêm nhóm món</h2>
+    <form class="inline" method="post" action="/menu/category">
+      <input name="name" placeholder="Trà sữa" required aria-label="Tên nhóm"><button class="btn">Thêm nhóm</button>
+    </form>
+
+    <h2>Bàn</h2>
+    <div class="chips">{% for t in tables %}<span class="chip">{{ t.name }}<small>{{ t.area }}</small></span>{% endfor %}</div>
+    <form class="inline" method="post" action="/menu/table">
+      <input name="name" placeholder="Tên bàn, vd 9" required aria-label="Tên bàn">
+      <input name="area" placeholder="Khu, vd Sân vườn" aria-label="Khu" list="areas">
+      <datalist id="areas">{% for a in tables|map(attribute='area')|unique %}<option value="{{ a }}">{% endfor %}</datalist>
+      <button class="btn">Thêm bàn</button>
+    </form>
+  </section>
+
+  <section class="panel wide">
+    <h2>Danh sách món <small>chạm ô ảnh để chụp/chọn ảnh · gạt “Bán” để ẩn món hết hàng</small></h2>
+    <div class="menu-list">
+      <div class="ml-head"><span>Ảnh</span><span>Tên món / mô tả</span><span>Giá</span><span>Nhóm</span><span>Bán</span><span></span></div>
+      {% for it in items %}{% include "partials/menu_row.html" %}{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

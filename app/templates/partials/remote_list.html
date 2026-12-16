@@ -1,0 +1,21 @@
+{% from "_icons.html" import icon %}
+{% if err %}<p class="warn-msg">{{ err }}</p>
+{% elif not rows %}<p class="hint">Thư mục mạng chưa có bản sao lưu nào.</p>
+{% else %}
+<p class="hint">{{ rows|length }} bản trên thư mục mạng. Dùng khi máy chủ hỏng: cài lại Cafe POS, nhập lại thư mục mạng, bấm <b>Lấy về và khôi phục</b>.</p>
+<div class="bk-list">
+  {% for r in rows %}
+  <div class="bk-row">
+    <span><b>{{ r.created.strftime('%H:%M') }}</b> {{ r.created.strftime('%d/%m/%Y') }}</span>
+    <span class="hint">{{ 'Đã có trên máy' if r.name in local else 'Chỉ có trên mạng' }}</span>
+    <span class="hint">{{ r.name }}</span>
+    <span>{{ '%.1f'|format(r.size / 1e6) }} MB</span>
+    <span class="bk-act">
+      <form method="post" action="/backup/remote/fetch/{{ r.name }}" hx-boost="false">
+        <button class="btn quiet sm" onclick="this.textContent='Đang lấy về…'">{{ icon('refresh', 16) }} Lấy về và khôi phục</button>
+      </form>
+    </span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sao lưu & khôi phục{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Sao lưu &amp; khôi phục</h1>
+</header>
+{% if msg %}<p class="ok-msg">{{ msg }}</p>{% endif %}
+{% if err %}<p class="warn-msg">{{ err }}</p>{% endif %}
+
+<div class="bk-grid">
+  <section class="panel">
+    <h2>Sao lưu ngay</h2>
+    <p class="hint">Gồm toàn bộ thực đơn, ảnh món, bàn, nhân viên, hoá đơn, cài đặt và nhật ký. Chạy được cả khi quán đang bán.</p>
+    <form method="post" action="/backup/create" hx-boost="false" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Đang sao lưu…'">
+      <button class="btn pay">{{ icon('download', 18) }} Tạo bản sao lưu</button>
+    </form>
+    <p class="hint">Bản sao lưu nằm cùng máy với dữ liệu. Hỏng ổ cứng là mất cả hai, nên <b>tải về</b> và cất ở máy khác hoặc USB ít nhất mỗi tuần.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Sao lưu tự động</h2>
+    <form method="post" action="/backup/settings" hx-boost="false" class="bk-auto">
+      <label class="toggle"><input type="checkbox" name="AUTO_BACKUP" value="1" {% if cfg.AUTO_BACKUP == '1' %}checked{% endif %}> Mỗi ngày tự sao lưu</label>
+      <div class="two">
+        <label class="field">Lúc<input type="time" name="BACKUP_TIME" value="{{ cfg.BACKUP_TIME or '23:30' }}" required></label>
+        <label class="field">Giữ lại (bản)<input type="number" name="BACKUP_KEEP" min="3" max="365" value="{{ cfg.BACKUP_KEEP or 30 }}" required></label>
+      </div>
+      <button class="btn">Lưu lịch</button>
+    </form>
+    <p class="hint">
+      {% if last_auto %}Lần tự động gần nhất: {{ last_auto.created.strftime('%H:%M %d/%m/%Y') }}.{% else %}Chưa có bản tự động nào.{% endif %}
+      Máy chủ phải đang bật vào giờ đã đặt. Bản bấm tay, tải lên và trước-khôi-phục giữ 90 ngày.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Khôi phục từ file</h2>
+    <p class="hint">Dùng khi chuyển sang máy mới, hoặc lấy lại dữ liệu từ file đã tải về. Chọn file <code>.zip</code> rồi bấm Tải lên; bước sau mới khôi phục, có hỏi xác nhận.</p>
+    <form method="post" action="/backup/upload" enctype="multipart/form-data" hx-boost="false" class="bk-upload"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Đang kiểm tra file…'">
+      <input type="file" name="file" accept=".zip,application/zip" required>
+      <button class="btn">{{ icon('upload', 18) }} Tải lên và kiểm tra</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel bk-remote">
+  <h2>Gửi kèm sang thư mục chia sẻ qua mạng</h2>
+  <p class="hint">Mỗi lần sao lưu (bấm tay hoặc tự động), app gửi thêm một bản sang máy tính khác hoặc NAS trong mạng của quán.
+    Máy chủ hỏng vẫn còn bản ở nơi khác.</p>
+  {% if remote_last %}
+  <p class="{{ 'ok-msg' if remote_last.ok else 'warn-msg' }}">Lần gửi gần nhất {{ remote_last.at }}: {{ remote_last.msg }}</p>
+  {% endif %}
+  <form method="post" action="/backup/remote/settings" hx-boost="false" class="bk-remote-form">
+    <label class="toggle bk-span"><input type="checkbox" name="REMOTE_BACKUP" value="1" {% if cfg.REMOTE_BACKUP == '1' %}checked{% endif %}> Gửi kèm mỗi bản sao lưu sang thư mục mạng</label>
+    <label class="field bk-span">Thư mục chia sẻ
+      <input name="REMOTE_PATH" value="{{ cfg.REMOTE_PATH }}" placeholder="\\192.168.1.10\Backup\CafePOS" autocomplete="off" spellcheck="false">
+      <small class="hint">Thư mục share của Windows hoặc NAS: <code>\\IP-máy\tên-share\thư-mục</code>. Thư mục đã mount vào container: <code>/mnt/nas/cafe</code>.</small>
+    </label>
+    <label class="field">Tên đăng nhập<input name="REMOTE_USER" value="{{ cfg.REMOTE_USER }}" placeholder="backup hoặc MAYTINH\backup" autocomplete="off"></label>
+    <label class="field">Mật khẩu<input name="REMOTE_PASS" type="password" placeholder="{{ 'đã lưu (để trống = giữ)' if cfg.REMOTE_PASS else '' }}" autocomplete="new-password"></label>
+    <label class="field">Giữ trên thư mục mạng (bản)<input name="REMOTE_KEEP" type="number" min="3" max="999" value="{{ cfg.REMOTE_KEEP or 60 }}"></label>
+    {% if cfg.REMOTE_PASS %}<label class="toggle"><input type="checkbox" name="clear_pass" value="1"> Xoá mật khẩu đã lưu</label>{% endif %}
+    <div class="row-btns bk-span">
+      <button class="btn">Lưu</button>
+      <button class="btn quiet" formaction="/backup/remote/test" {% if not cfg.REMOTE_PATH %}disabled{% endif %}
+              onclick="this.textContent='Đang thử kết nối…'">Kiểm tra kết nối</button>
+      <button type="button" class="btn quiet" {% if not cfg.REMOTE_PATH %}disabled{% endif %}
+              hx-get="/backup/remote/list" hx-target="#remote-list" hx-swap="innerHTML" hx-indicator="#remote-list">Xem các bản trên thư mục mạng</button>
+    </div>
+  </form>
+  <div id="remote-list" class="bk-remote-list"></div>
+</section>
+
+<section class="panel">
+  <h2>Các bản sao lưu trên máy <small class="hint">({{ items|length }} bản, {{ '%.0f'|format(total_mb) }} MB · ổ đĩa còn trống {{ '%.1f'|format(free_gb) }} GB)</small></h2>
+  {% if items %}
+  <div class="bk-list">
+    <div class="bk-row hd"><span>Thời gian</span><span>Loại</span><span>Nội dung</span><span>Dung lượng</span><span></span></div>
+    {% for b in items %}
+    <div class="bk-row {{ 'new' if b.name == new }}">
+      <span><b>{{ b.created.strftime('%H:%M') }}</b> {{ b.created.strftime('%d/%m/%Y') }}</span>
+      <span><span class="lv {{ 'lv-warn' if b.kind == 'pre-restore' else '' }}">{{ b.kind_label }}</span></span>
+      <span class="hint">{% if b.meta %}{{ b.meta.get('items', '?') }} món · {{ b.meta.get('orders_paid', '?') }} hoá đơn{% if b.meta.get('shop') %} · {{ b.meta.shop }}{% endif %}{% else %}—{% endif %}</span>
+      <span>{{ '%.1f'|format(b.size / 1e6) }} MB</span>
+      <span class="bk-act">
+        <a class="btn quiet sm" href="/backup/download/{{ b.name }}" hx-boost="false" title="Tải về">{{ icon('download', 16) }} Tải về</a>
+        {% if cfg.REMOTE_PATH %}<form method="post" action="/backup/remote/push/{{ b.name }}" hx-boost="false">
+          <button class="btn quiet sm" title="Gửi bản này sang thư mục mạng" onclick="this.textContent='Đang gửi…'">{{ icon('upload', 16) }} Gửi mạng</button>
+        </form>{% endif %}
+        <a class="btn quiet sm" href="/backup/restore/{{ b.name }}" title="Khôi phục bản này">{{ icon('refresh', 16) }} Khôi phục</a>
+        <form method="post" action="/backup/delete/{{ b.name }}" hx-boost="false" onsubmit="return confirm('Xoá bản sao lưu {{ b.name }}?')">
+          <button class="btn quiet sm danger" aria-label="Xoá {{ b.name }}">{{ icon('trash', 16) }}</button>
+        </form>
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint">Chưa có bản sao lưu nào. Bấm <b>Tạo bản sao lưu</b> ở trên.</p>
+  {% endif %}
+</section>
+{% endblock %}

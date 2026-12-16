@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Doanh thu {{ r.label }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Doanh thu</h1>
+  <div class="report-tools">
+    <div class="seg" role="tablist">
+      {% for key, name in periods.items() %}
+      <a class="{{ 'on' if key == p }}" href="/report?p={{ key }}&d={{ d }}">{{ name }}</a>
+      {% endfor %}
+    </div>
+    <nav class="daypick">
+      <a class="btn" href="/report?p={{ p }}&d={{ prev }}" aria-label="Kỳ trước">{{ icon('back') }}</a>
+      <form method="get"><input type="hidden" name="p" value="{{ p }}">
+        <input type="date" name="d" value="{{ d }}" onchange="this.form.submit()" aria-label="Chọn ngày trong kỳ"></form>
+      <a class="btn flip" href="/report?p={{ p }}&d={{ next }}" aria-label="Kỳ sau">{{ icon('back') }}</a>
+      {% if not r.is_current %}<a class="btn quiet" href="/report?p={{ p }}">Hôm nay</a>{% endif %}
+    </nav>
+    {% if 'xuat_excel' in perms %}<a class="btn excel" href="/report/export?p={{ p }}&d={{ d }}" hx-boost="false" download>{{ icon('download', 18) }} Xuất Excel</a>{% endif %}
+  </div>
+</header>
+
+<section class="takings">
+  <div class="big">
+    <span>Tổng thu {{ r.label }}</span>
+    <b>{{ r.total|vnd }}<small>đ</small></b>
+    {% if r.change is not none %}
+    <em class="delta {{ 'up' if r.change >= 0 else 'down' }}">{{ '▲' if r.change >= 0 else '▼' }} {{ r.change|abs }}% so với {{ r.prev_note }} ({{ r.prev_total|vnd }}đ)</em>
+    {% elif r.prev_total == 0 and r.total %}<em class="delta">Kỳ trước chưa có doanh thu</em>{% endif %}
+  </div>
+  <dl>
+    <div><dt>Hoá đơn</dt><dd>{{ r.n_orders }}</dd></div>
+    <div><dt>TB / hoá đơn</dt><dd>{{ r.avg|vnd }}</dd></div>
+    <div><dt>Tiền mặt</dt><dd>{{ r.by_method.cash|vnd }}</dd></div>
+    <div><dt>Chuyển khoản</dt><dd>{{ r.by_method.transfer|vnd }}</dd></div>
+    <div><dt>Đã giảm giá</dt><dd>{{ r.discount|vnd }}</dd></div>
+  </dl>
+</section>
+
+<div class="admin-grid">
+  <section class="panel full">
+    <h2>{{ r.chart_title }}{% if r.best %} <small>cao nhất: {{ r.best[0] }} · {{ r.best[1]|vnd }}đ</small>{% endif %}</h2>
+    <div class="hours {{ 'dense' if r.bars|length > 20 }}">
+      {% for lab, v, n in r.bars %}
+      <div class="hr" title="{{ lab }}: {{ v|vnd }}đ"><i style="--h: {{ (v / bmax * 100)|round(1) }}%"></i><span>{{ lab }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Món bán chạy</h2>
+    {% for name, qty, amt in top %}
+    <div class="rank"><span class="rk-name">{{ name }}</span><span class="rk-qty">{{ qty }} <small>· {{ amt|vnd }}</small></span>
+      <i style="--w: {{ (qty / top_max * 100)|round(1) }}%"></i></div>
+    {% else %}<p class="hint">Chưa có món nào được bán trong kỳ này.</p>{% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Theo người thu tiền</h2>
+    <table class="bills">
+      <tr class="th"><td>Nhân viên</td><td class="num">Hoá đơn</td><td class="num">Doanh thu</td></tr>
+      {% for name, cnt, amt in r.staff %}
+      <tr><td>{{ name }}</td><td class="num">{{ cnt }}</td><td class="num">{{ amt|vnd }}</td></tr>
+      {% else %}<tr><td class="hint">Chưa có hoá đơn.</td></tr>{% endfor %}
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>Hoá đơn {% if r.n_orders > 30 %}<small>30 hoá đơn gần nhất / {{ r.n_orders }}</small>{% endif %}</h2>
+    <table class="bills">
+      {% for o in orders %}
+      <tr><td>#{{ o.id }}</td><td>{{ o.paid_at.strftime('%H:%M' if p == 'day' else '%d/%m %H:%M') }}</td>
+          <td><span class="pm pm-{{ o.payment_method }}">{{ 'Tiền mặt' if o.payment_method == 'cash' else 'Chuyển khoản' }}</span></td><td class="hint">{{ o.paid_by_name }}</td>
+          <td class="num">{{ o.total|vnd }}</td>
+          {% if 'thanh_toan' in perms and cfg.PRINT_MODE != 'off' %}<td class="reprint">
+            {% if cfg.PRINT_MODE == 'lan' %}<button class="btn quiet sm" title="In lại hoá đơn #{{ o.id }}" hx-post="/print/order/{{ o.id }}/reprint" hx-target="#modal" hx-confirm="In lại hoá đơn #{{ o.id }}? Việc in lại được ghi vào nhật ký.">{{ icon('printer', 18) }}</button>
+            {% else %}<a class="btn quiet sm" title="In lại hoá đơn #{{ o.id }}" href="/print/order/{{ o.id }}?kind=reprint&back=/report" hx-boost="false" onclick="return confirm('In lại hoá đơn #{{ o.id }}? Việc in lại được ghi vào nhật ký.')">{{ icon('printer', 18) }}</a>{% endif %}
+          </td>{% endif %}</tr>
+      {% else %}<tr><td class="hint">Chưa có hoá đơn.</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}

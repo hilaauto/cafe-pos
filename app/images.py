@@ -1,0 +1,67 @@
+"""Ảnh món: nhận ảnh chụp từ điện thoại (thường 3–8 MB), xoay đúng chiều, cắt vuông giữa ảnh,
+thu nhỏ còn 800px, lưu JPEG ~80–150 KB trong data/images (nằm trong volume -> không mất khi cập nhật)."""
+import re
+import secrets
+from io import BytesIO
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from .config import IMG_DIR
+
+MAX_UPLOAD = 15 * 1024 * 1024
+SIZE = 800
+NAME_RX = re.compile(r"^item\d+_[0-9a-f]{8}\.jpg$")
+LOGO_RX = re.compile(r"^logo_[0-9a-f]{8}\.png$")
+
+
+class ImageError(ValueError):
+    pass
+
+
+def save_item_image(item_id: int, data: bytes, old: str = "") -> str:
+    if not data:
+        raise ImageError("Chưa chọn ảnh.")
+    if len(data) > MAX_UPLOAD:
+        raise ImageError("Ảnh lớn quá 15 MB.")
+    try:
+        im = Image.open(BytesIO(data))
+        im.load()
+    except (UnidentifiedImageError, OSError):
+        raise ImageError("File không phải ảnh (dùng JPG, PNG, WEBP hoặc HEIC đã đổi sang JPG).")
+    im = ImageOps.exif_transpose(im)          # ảnh điện thoại chụp dọc không bị xoay ngang
+    if im.mode in ("RGBA", "LA", "P"):
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        im = im.convert("RGBA")
+        bg.paste(im, mask=im.split()[-1])
+        im = bg
+    im = ImageOps.fit(im.convert("RGB"), (SIZE, SIZE), Image.Resampling.LANCZOS)  # cắt vuông giữa ảnh
+    name = f"item{item_id}_{secrets.token_hex(4)}.jpg"
+    im.save(IMG_DIR / name, "JPEG", quality=82, optimize=True, progressive=True)
+    delete_image(old)
+    return name
+
+
+def delete_image(name: str) -> None:
+    if name and (NAME_RX.match(name) or LOGO_RX.match(name)):
+        (IMG_DIR / name).unlink(missing_ok=True)
+
+
+def save_logo(data: bytes, old: str = "") -> str:
+    """Logo: GIỮ nền trong suốt, không cắt — co vào khung vuông 512px (thêm viền trong suốt nếu ảnh dài)."""
+    if not data:
+        raise ImageError("Chưa chọn ảnh.")
+    if len(data) > MAX_UPLOAD:
+        raise ImageError("Ảnh lớn quá 15 MB.")
+    try:
+        im = Image.open(BytesIO(data))
+        im.load()
+    except (UnidentifiedImageError, OSError):
+        raise ImageError("File không phải ảnh (dùng PNG, JPG hoặc WEBP).")
+    im = ImageOps.exif_transpose(im).convert("RGBA")
+    im.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    canvas.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2), im)
+    name = f"logo_{secrets.token_hex(4)}.png"
+    canvas.save(IMG_DIR / name, "PNG", optimize=True)
+    delete_image(old)
+    return name

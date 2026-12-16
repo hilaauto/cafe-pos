@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Cài đặt quán{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Cài đặt quán</h1></header>
+
+{% if first %}
+<div class="welcome">
+  <b>Chào mừng! Bắt đầu bằng 3 bước:</b>
+  <ol><li><b>Thông tin quán</b> (trang này) — tên, logo, địa chỉ, ngân hàng.</li>
+      <li><b>Thực đơn</b> — nhóm món, món, giá, ảnh; thêm bàn.</li>
+      <li><b>Nhân viên</b> — tạo tài khoản và đổi PIN của chủ quán.</li></ol>
+</div>
+{% endif %}
+{% if msg %}<p class="ok-msg">{{ msg }}</p>{% endif %}
+{% if err %}<p class="err">{{ err }}</p>{% endif %}
+
+<form method="post" action="/settings" enctype="multipart/form-data" hx-boost="false" class="settings">
+  <section class="panel">
+    <h2>Thông tin quán</h2>
+    <div class="logo-row">
+      <label class="logo-box" title="Chạm để chọn logo">
+        {% if cfg.LOGO %}<img src="/img/{{ cfg.LOGO }}" alt="Logo hiện tại">{% else %}<span>{{ icon('cup', 40) }}<small>+ Logo</small></span>{% endif %}
+        <input type="file" name="logo" accept="image/*" hidden onchange="previewLogo(this)">
+      </label>
+      <div class="logo-help">
+        <b>Logo</b>
+        <p class="hint">PNG nền trong suốt là đẹp nhất; JPG cũng được. App tự co vào khung vuông, không cắt mất chữ.
+          Logo hiện ở màn đăng nhập, thanh menu, thực đơn khách và thẻ QR.</p>
+        {% if cfg.LOGO %}<button type="submit" class="btn quiet danger" formaction="/settings/logo/delete" formnovalidate
+                 onclick="return confirm('Xoá logo?')">{{ icon('trash', 16) }} Xoá logo</button>{% endif %}
+      </div>
+    </div>
+    {% for k in ['SHOP_NAME', 'SHOP_ADDRESS', 'SHOP_PHONE', 'MENU_TAGLINE'] %}
+    <label class="field">{{ FIELDS[k][0] }}{% if k == 'SHOP_NAME' %} *{% endif %}
+      <input name="{{ k }}" value="{{ cfg|attr(k) }}" {% if k == 'SHOP_NAME' %}required{% endif %}
+             {% if k == 'SHOP_PHONE' %}inputmode="tel"{% endif %}>
+      <small class="hint">{{ FIELDS[k][1] }}</small></label>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Thực đơn cho khách & Wi-Fi</h2>
+    <label class="field">{{ FIELDS['PUBLIC_MENU_URL'][0] }}
+      <input name="PUBLIC_MENU_URL" value="{{ cfg.PUBLIC_MENU_URL }}" inputmode="url" placeholder="https://cafe.tenmien.com">
+      <small class="hint">{{ FIELDS['PUBLIC_MENU_URL'][1] }}. Mã QR in trên bàn dẫn tới địa chỉ này + /thuc-don.
+        Truy cập bằng tên miền này: khách chỉ thấy thực đơn, nhân viên đăng nhập bằng mật khẩu từ xa.</small></label>
+    <div class="two">
+      <label class="field">{{ FIELDS['WIFI_NAME'][0] }}<input name="WIFI_NAME" value="{{ cfg.WIFI_NAME }}"></label>
+      <label class="field">{{ FIELDS['WIFI_PASS'][0] }}<input name="WIFI_PASS" value="{{ cfg.WIFI_PASS }}"></label>
+    </div>
+    <a class="btn" href="/thuc-don" target="_blank" hx-boost="false">{{ icon('menu', 18) }} Xem thực đơn khách</a>
+  </section>
+
+  <section class="panel">
+    <h2>Chuyển khoản (mã QR VietQR)</h2>
+    {% set known = BANKS|map(attribute=0)|list %}
+    <label class="field">{{ FIELDS['BANK_ID'][0] }}
+      <select name="BANK_ID" onchange="document.getElementById('bank-other').hidden = this.value !== '_other'">
+        <option value="">— Không dùng QR chuyển khoản —</option>
+        {% for bin, name in BANKS %}<option value="{{ bin }}" {% if cfg.BANK_ID == bin %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        <option value="_other" {% if cfg.BANK_ID and cfg.BANK_ID not in known %}selected{% endif %}>Ngân hàng khác (nhập mã)…</option>
+      </select></label>
+    <label class="field" id="bank-other" {% if not (cfg.BANK_ID and cfg.BANK_ID not in known) %}hidden{% endif %}>Mã ngân hàng (BIN hoặc tên viết tắt)
+      <input name="BANK_ID_OTHER" value="{{ cfg.BANK_ID if cfg.BANK_ID not in known else '' }}" placeholder="VD 970429 hoặc SCB"></label>
+    <div class="two">
+      <label class="field">{{ FIELDS['BANK_ACC'][0] }}<input name="BANK_ACC" value="{{ cfg.BANK_ACC }}" inputmode="numeric"></label>
+      <label class="field">{{ FIELDS['BANK_ACC_NAME'][0] }}<input name="BANK_ACC_NAME" value="{{ cfg.BANK_ACC_NAME }}" style="text-transform:uppercase"></label>
+    </div>
+    <small class="hint">Khi thanh toán, app tạo mã QR có sẵn số tiền và số hoá đơn. Để trống ngân hàng nếu quán không nhận chuyển khoản qua QR.</small>
+  </section>
+
+  <section class="panel">
+    <h2>Bán hàng</h2>
+    <fieldset class="choice">
+      <legend>{{ FIELDS['HOME_SCREEN'][0] }}</legend>
+      {% for k, lab in HOME_SCREENS.items() %}
+      <label><input type="radio" name="HOME_SCREEN" value="{{ k }}" {% if cfg.HOME_SCREEN == k %}checked{% endif %}> {{ lab }}</label>
+      {% endfor %}
+    </fieldset>
+    <small class="hint">Chế độ một người: đăng nhập xong vào thẳng màn hình Quầy. Menu Bàn vẫn mở được sơ đồ bàn như cũ.</small>
+    <label class="field">{{ FIELDS['MAX_DISCOUNT_PCT'][0] }}<input name="MAX_DISCOUNT_PCT" type="number" min="0" max="100" step="1" inputmode="numeric" value="{{ cfg.MAX_DISCOUNT_PCT }}"></label>
+    <small class="hint">{{ FIELDS['MAX_DISCOUNT_PCT'][1] }}.</small>
+  </section>
+
+  <section class="panel print-panel" data-mode="{{ cfg.PRINT_MODE }}">
+    <h2>Máy in hoá đơn</h2>
+    <div class="print-grid">
+      <div>
+        <fieldset class="choice">
+          <legend>{{ FIELDS['PRINT_MODE'][0] }}</legend>
+          {% for k, lab in PRINT_MODES.items() %}
+          <label><input type="radio" name="PRINT_MODE" value="{{ k }}" {% if cfg.PRINT_MODE == k %}checked{% endif %}
+                 onchange="document.querySelector('.print-panel').dataset.mode=this.value"> {{ lab }}</label>
+          {% endfor %}
+        </fieldset>
+        <div class="lan-only two">
+          <label class="field">{{ FIELDS['PRINTER_HOST'][0] }}<input name="PRINTER_HOST" value="{{ cfg.PRINTER_HOST }}" inputmode="decimal" placeholder="192.168.1.80"></label>
+          <label class="field">{{ FIELDS['PRINTER_PORT'][0] }}<input name="PRINTER_PORT" value="{{ cfg.PRINTER_PORT }}" inputmode="numeric"></label>
+        </div>
+        <div class="two">
+          <label class="field">{{ FIELDS['PRINTER_WIDTH'][0] }}
+            <select name="PRINTER_WIDTH">
+              <option value="32" {% if cfg.PRINTER_WIDTH < 42 %}selected{% endif %}>58 mm (máy cầm tay, máy nhỏ)</option>
+              <option value="48" {% if cfg.PRINTER_WIDTH >= 42 %}selected{% endif %}>80 mm (máy để quầy)</option>
+            </select></label>
+          <label class="field lan-only">{{ FIELDS['PRINT_STYLE'][0] }}
+            <select name="PRINT_STYLE">
+              <option value="image" {% if cfg.PRINT_STYLE != 'text' %}selected{% endif %}>Có dấu, có logo (khuyên dùng)</option>
+              <option value="text" {% if cfg.PRINT_STYLE == 'text' %}selected{% endif %}>Không dấu (máy in rất cũ)</option>
+            </select></label>
+        </div>
+        <label class="field">{{ FIELDS['BILL_FOOTER'][0] }}<input name="BILL_FOOTER" value="{{ cfg.BILL_FOOTER }}" maxlength="120"></label>
+        <label class="toggle"><input type="checkbox" name="PRINT_AUTO_BILL" value="1" {% if cfg.PRINT_AUTO_BILL == '1' %}checked{% endif %}> {{ FIELDS['PRINT_AUTO_BILL'][0] }}</label>
+        <label class="toggle lan-only"><input type="checkbox" name="PRINT_BAR_TICKET" value="1" {% if cfg.PRINT_BAR_TICKET == '1' %}checked{% endif %}> {{ FIELDS['PRINT_BAR_TICKET'][0] }}</label>
+        <label class="toggle lan-only"><input type="checkbox" name="CASH_DRAWER" value="1" {% if cfg.CASH_DRAWER == '1' %}checked{% endif %}> {{ FIELDS['CASH_DRAWER'][0] }} <small class="hint">(két nối vào máy in)</small></label>
+        <small class="hint browser-only">Máy POS cầm tay (Sunmi, iMin, Xprinter Android…): mở app bằng Chrome trên máy, khi in chọn máy in có sẵn của máy. Máy không hiện máy in trong hộp thoại In thì cài app <b>RawBT</b> và chọn RawBT làm dịch vụ in.</small>
+        {% if printer_status.err and printer_status.err_at %}<p class="toast err inline">Lần in lỗi gần nhất {{ printer_status.err_at.strftime('%H:%M %d/%m') }}: {{ printer_status.err }}</p>{% endif %}
+        <div class="row-btns">
+          <button type="button" class="btn lan-only" hx-post="/settings/test-print" hx-target="#modal">{{ icon('printer', 18) }} In thử</button>
+          <a class="btn quiet browser-only" href="/print/test" target="_blank">{{ icon('printer', 18) }} In thử qua trình duyệt</a>
+        </div>
+        <small class="hint">Đổi cài đặt xong bấm <b>Lưu cài đặt</b> rồi mới in thử / xem lại mẫu.</small>
+      </div>
+      <figure class="bill-preview">
+        <figcaption>Mẫu hoá đơn{% if cfg.PRINT_STYLE == 'text' and cfg.PRINT_MODE == 'lan' %} (khi in sẽ không dấu){% endif %}</figcaption>
+        <img src="/settings/print-preview.png?kind=bill&v={{ preview_v }}" alt="Mẫu hoá đơn" loading="lazy">
+        <p class="hint">Xem mẫu: <a href="/settings/print-preview.png?kind=prebill&v={{ preview_v }}" target="_blank" hx-boost="false">phiếu tạm tính (có QR)</a>,
+          <a href="/settings/print-preview.png?kind=bar&v={{ preview_v }}" target="_blank" hx-boost="false">phiếu pha chế</a></p>
+      </figure>
+    </div>
+  </section>
+
+  <div class="settings-save">
+    <button class="btn pay big">{{ icon('check', 18) }} {% if first %}Lưu và sang bước 2: Thực đơn{% else %}Lưu cài đặt{% endif %}</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+function previewLogo(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const box = inp.closest('.logo-box');
+  box.querySelectorAll('img,span').forEach(e => e.remove());
+  const img = document.createElement('img'); img.src = URL.createObjectURL(f); box.prepend(img);
+}
+</script>
+{% endblock %}

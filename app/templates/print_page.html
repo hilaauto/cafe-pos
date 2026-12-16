@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} — {{ cfg.SHOP_NAME }}</title>
+<style>
+  @page { size: {{ paper }}mm auto; margin: 0; }
+  html, body { margin: 0; background: #E9ECE8; font-family: system-ui, sans-serif; }
+  .wrap { display: grid; justify-items: center; gap: 14px; padding: 16px; }
+  img { width: {{ paper - 8 }}mm; max-width: 100%; background: #fff; image-rendering: pixelated; box-shadow: 0 8px 18px -10px #0005; }
+  .bar { display: flex; gap: 10px; }
+  button, a { font: 600 16px system-ui; padding: 12px 18px; border-radius: 12px; border: 0; background: #1F6F5C; color: #fff; text-decoration: none; }
+  a { background: #fff; color: #1F2A25; border: 1.5px solid #CDD3CE; }
+  @media print {
+    html, body { background: #fff; }
+    .wrap { padding: 0; display: block; }
+    .bar { display: none; }
+    img { width: 100%; max-width: none; box-shadow: none; display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <button type="button" onclick="window.print()">In</button>
+    <a href="{{ back or '/' }}">Xong</a>
+  </div>
+  <img id="bill" src="{{ src }}" alt="{{ title }}">
+</div>
+<script>
+  // ảnh tải xong mới mở hộp thoại In, tránh in ra trang trắng
+  const img = document.getElementById('bill'), back = {{ back|tojson }};
+  let done = false;
+  img.addEventListener('load', () => setTimeout(() => window.print(), 250));
+  window.addEventListener('afterprint', () => { if (back && !done) { done = true; location.replace(back); } });
+</script>
+</body>
+</html>

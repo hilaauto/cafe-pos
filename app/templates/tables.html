@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block content %}
+<div id="floor" hx-get="/" hx-trigger="every 15s" hx-select="#floor" hx-swap="outerHTML" hx-disinherit="*">
+  <header class="floor-head">
+    <div>
+      <h1 class="shop">{{ cfg.SHOP_NAME }}</h1>
+      {% if 'doanh_thu' in perms %}<p class="today">Hôm nay đã thu <b>{{ stats.revenue|vnd }}đ</b> từ {{ stats.bills }} hoá đơn</p>
+      {% else %}<p class="today">Xin chào {{ me.name }}</p>{% endif %}
+    </div>
+    <dl class="pulse">
+      <div><dt>Có khách</dt><dd>{{ stats.busy }}<small>/{{ stats.tables }} bàn</small></dd></div>
+      <div class="{{ 'hot' if stats.brewing }}"><dt>Đang pha</dt><dd>{{ stats.brewing }}<small> món</small></dd></div>
+    </dl>
+  </header>
+
+  <div class="seg" role="tablist">
+    <button class="on" data-area="">Tất cả</button>
+    {% for a in areas %}<button data-area="{{ a }}">{{ a }}</button>{% endfor %}
+  </div>
+
+  {% for a, tables in areas.items() %}
+  {% set round = 'vườn' in a|lower or 'ngoài' in a|lower %}
+  {% set togo = 'mang về' in a|lower %}
+  <section class="zone" data-area="{{ a }}">
+    <h2>{{ a }}</h2>
+    <div class="floorplan">
+      {% for t in tables %}
+      {% set i = info.get(t.id) %}
+      <a href="/t/{{ t.id }}"
+         class="tbl {{ 'round' if round }} {{ 'togo' if togo }} {{ 'busy' if i }} {{ 'wait' if i and i.pending }} {{ 'late' if i and i.mins >= 90 }}">
+        <span class="chairs"></span>
+        <span class="top">
+          <span class="t-no">{% if togo %}{{ icon('bag', 22) }}{% endif %}{{ t.name if not togo else '' }}</span>
+          {% if i %}
+            <span class="t-sum">{{ i.total|vnd }}</span>
+            <span class="t-meta">{{ i.qty }} món · {{ i.mins }}′</span>
+          {% elif togo %}
+            <span class="t-meta">Mang về</span>
+          {% endif %}
+        </span>
+        {% if i and i.pending %}<span class="flag" title="Món chưa gửi pha chế">{{ i.pending }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <div class="blank">
+    <p>Chưa có bàn nào.</p>
+    <a class="btn primary" href="/menu">Thêm bàn trong Thực đơn</a>
+  </div>
+  {% endfor %}
+
+  <footer class="legend">
+    <span><i class="sw free"></i>Trống</span>
+    <span><i class="sw busy"></i>Có khách</span>
+    <span><i class="sw wait"></i>Còn món chưa gửi</span>
+  </footer>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  let current = sessionStorage.getItem('area') || '';
+  function apply() {
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.area === current));
+    document.querySelectorAll('.zone').forEach(z => z.hidden = current && z.dataset.area !== current);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.seg button'); if (!b) return;
+    current = b.dataset.area; sessionStorage.setItem('area', current); apply();
+  });
+  document.body.addEventListener('htmx:afterSettle', apply);
+  apply();
+})();
+</script>
+{% endblock %}

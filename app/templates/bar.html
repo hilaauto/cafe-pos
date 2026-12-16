@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Quầy pha chế{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Quầy pha chế</h1>
+  <div class="bar-tools">
+    <label class="toggle"><input type="checkbox" id="sound" checked> {{ icon('bell', 18) }} Chuông báo món mới</label>
+    <span id="conn" class="live">Đang kết nối…</span>
+  </div>
+</header>
+<div id="bar-list" hx-get="/bar/list" hx-trigger="load, refresh from:body, every 30s" hx-disinherit="*"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+let lastCount = null;
+const conn = document.getElementById('conn');
+function beep() {
+  if (!document.getElementById('sound').checked) return;
+  try {
+    const c = new AudioContext();
+    [0, 0.18].forEach(t => { const o = c.createOscillator(); o.frequency.value = 988; o.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.12); });
+  } catch (e) {}
+}
+document.body.addEventListener('htmx:afterSwap', e => {
+  if (e.detail.target.id !== 'bar-list') return;
+  const n = document.querySelectorAll('#bar-list .bl-line').length;
+  if (lastCount !== null && n > lastCount) beep();
+  lastCount = n;
+});
+const es = new EventSource('/events');
+es.addEventListener('bar', () => htmx.trigger(document.body, 'refresh'));
+es.onopen = () => { conn.textContent = 'Đang nhận đơn'; conn.className = 'live on'; };
+es.onerror = () => { conn.textContent = 'Mất kết nối, đang thử lại'; conn.className = 'live off'; };
+</script>
+{% endblock %}

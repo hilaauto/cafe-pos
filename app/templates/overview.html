@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Tổng quan · {{ cfg.SHOP_NAME }}{% endblock %}
+{% block content %}
+<header class="page-head ov-head">
+  <div>
+    <h1>Xin chào, {{ me.name }}</h1>
+    <p class="hint">{{ cfg.SHOP_NAME }} · {{ ov.updated.strftime('%A')|replace('Monday','Thứ Hai')|replace('Tuesday','Thứ Ba')|replace('Wednesday','Thứ Tư')|replace('Thursday','Thứ Năm')|replace('Friday','Thứ Sáu')|replace('Saturday','Thứ Bảy')|replace('Sunday','Chủ Nhật') }}, {{ ov.updated.strftime('%d/%m/%Y') }}</p>
+  </div>
+  <a class="btn quiet" href="/report">{{ icon('chart', 18) }} Báo cáo đầy đủ</a>
+</header>
+
+{% include "partials/overview_body.html" %}
+
+<section class="ov-panel ov-install" data-install-card hidden>
+  <div>
+    <h2>Cài {{ cfg.SHOP_NAME }} ra màn hình chính</h2>
+    <p class="hint" data-install-hint>Mở như một ứng dụng, xem doanh thu chỉ với một chạm.</p>
+  </div>
+  <button type="button" class="btn pay" data-install-btn hidden>{{ icon('download', 18) }} Cài app</button>
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Đăng nhập · {{ cfg.SHOP_NAME }}{% endblock %}
+{% block bodyclass %}is-login{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <header class="login-head">
+    {% if cfg.LOGO %}<img class="login-logo-img" src="/img/{{ cfg.LOGO }}" alt="{{ cfg.SHOP_NAME }}">
+    {% else %}<span class="login-logo">{{ icon('cup', 34) }}</span>{% endif %}
+    <h1>{{ cfg.SHOP_NAME }}</h1>
+    <p class="hint">{% if guest %}Đăng nhập từ xa{% elif picked %}Nhập mã PIN của {{ picked.name }}{% else %}Chạm vào tên của bạn{% endif %}</p>
+  </header>
+
+  {% if guest %}
+  <form class="pinpad remote-login" method="post" action="/login" hx-boost="false">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">Tên đăng nhập
+      <input name="username" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></label>
+    <label class="field">Mật khẩu
+      <input name="password" type="password" required autocomplete="current-password"></label>
+    {% if err %}<p class="err">{{ err }}</p>{% endif %}{% if msg %}<p class="ok-msg">{{ msg }}</p>{% endif %}
+    <button class="btn pay big">{{ icon('lock', 18) }} Đăng nhập</button>
+    <p class="hint">Đăng nhập từ xa dùng mật khẩu riêng do chủ quán cấp, không dùng mã PIN ở quầy.</p>
+  </form>
+  <a class="menu-cta" href="/thuc-don" hx-boost="false">
+    <span class="menu-cta-ico">{{ icon('menubook', 40) }}</span>
+    <span class="menu-cta-text"><b>Thực đơn</b><small>Xem món, ảnh và giá</small></span>
+    <span class="menu-cta-go" aria-hidden="true">›</span>
+  </a>
+  {% elif not picked %}
+  <div class="who">
+    {% for u in users %}
+    <a class="who-card" href="/login?u={{ u.id }}{% if next %}&next={{ next|urlencode }}{% endif %}">
+      <i class="avatar big">{{ u.name[:1] }}</i><b>{{ u.name }}</b>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="menu-cta" href="{{ menu_url }}" hx-boost="false">
+    <span class="menu-cta-ico">{{ icon('menubook', 40) }}</span>
+    <span class="menu-cta-text"><b>Thực đơn</b><small>Xem món, ảnh và giá</small></span>
+    <span class="menu-cta-go" aria-hidden="true">›</span>
+  </a>
+  {% endif %}
+  {% if picked %}
+  <form class="pinpad" method="post" action="/login" hx-boost="false">
+    <input type="hidden" name="uid" value="{{ picked.id }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="who-picked"><i class="avatar big">{{ picked.name[:1] }}</i><b>{{ picked.name }}</b>
+      <a href="/login{% if next %}?next={{ next|urlencode }}{% endif %}">Không phải tôi</a></div>
+    <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
+           autocomplete="off" autofocus required aria-label="Mã PIN">
+    <div class="dots" aria-hidden="true"></div>
+    {% if err %}<p class="err">{{ err }}</p>{% endif %}{% if msg %}<p class="ok-msg">{{ msg }}</p>{% endif %}
+    <div class="keys">
+      {% for k in ['1','2','3','4','5','6','7','8','9','⌫','0','OK'] %}
+      <button type="{{ 'submit' if k == 'OK' else 'button' }}" class="key {{ 'ok' if k == 'OK' }}" data-k="{{ k }}">{{ k }}</button>
+      {% endfor %}
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const pin = document.getElementById('pin'); if (!pin) return;
+  const dots = document.querySelector('.dots');
+  const draw = () => { if (dots) dots.innerHTML = '<i></i>'.repeat(pin.value.length) || '&nbsp;'; };
+  document.querySelectorAll('.key').forEach(b => b.addEventListener('click', e => {
+    const k = b.dataset.k;
+    if (k === 'OK') return;
+    e.preventDefault();
+    pin.value = k === '⌫' ? pin.value.slice(0, -1) : (pin.value + k).slice(0, 8);
+    draw();
+  }));
+  pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, ''); draw(); });
+  draw();
+})();
+</script>
+{% endblock %}

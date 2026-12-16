@@ -1,0 +1,18 @@
+{% from "_icons.html" import icon %}
+<div class="slips">
+{% for g in groups %}
+  {% set mins = ((now - g.since).total_seconds() // 60)|int %}
+  <article class="slip {{ 'late' if mins >= 10 }}">
+    <header><b>Bàn {{ g.table }}</b><span>{{ icon('clock', 16) }} {{ mins }} phút</span></header>
+    {% for l in g.lines %}
+    <div class="bl-line">
+      <span class="bl-qty">{{ l.qty }}</span>
+      <div class="bl-name">{{ l.item_name }}{% if l.note %}<em>{{ l.note }}</em>{% endif %}</div>
+      <button class="btn done" hx-post="/bar/line/{{ l.id }}/done" hx-target="#bar-list">{{ icon('check', 18) }} Xong</button>
+    </div>
+    {% endfor %}
+  </article>
+{% else %}
+  <div class="blank"><p>Không còn món nào chờ pha.</p><p class="hint">Khi thu ngân bấm “Gửi pha chế”, món sẽ hiện ở đây kèm tiếng chuông.</p></div>
+{% endfor %}
+</div>

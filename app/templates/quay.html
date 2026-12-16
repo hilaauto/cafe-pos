@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Quầy — {{ cfg.SHOP_NAME }}{% endblock %}
+{% block bodyclass %}quay-body{% endblock %}
+{% block content %}
+<div class="quay">
+  {{ live|safe }}
+
+  {# ----- Giữa: thực đơn dạng danh sách, tìm nhanh bằng bàn phím ----- #}
+  <section class="q-menu" aria-label="Thực đơn">
+    <div class="q-menu-tools">
+      <select id="q-cat" aria-label="Nhóm món">
+        <option value="">Tất cả nhóm</option>
+        {% for c in cats %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+      <label class="q-search">{{ icon('search', 16) }}
+        <input id="q-search" type="search" placeholder="Gõ tên món hoặc chữ đầu: cfs, bx…" autocomplete="off" aria-label="Tìm món">
+      </label>
+    </div>
+    <div class="q-items" role="list">
+      <div class="q-item q-hd" aria-hidden="true"><span>Món</span><span>Giá</span></div>
+      {% for it in items %}
+      <button type="button" class="q-item" role="listitem" data-id="{{ it.id }}" data-cat="{{ it.category_id }}" data-k="{{ keys[it.id] }}">
+        <span>{{ it.name }}</span><span>{{ it.price|vnd }}</span>
+      </button>
+      {% endfor %}
+      <p class="q-none hint" hidden>Không có món khớp. Bấm Esc để xoá ô tìm.</p>
+    </div>
+    <p class="q-keys hint"><kbd>Enter</kbd> thêm món đầu danh sách · <kbd>Esc</kbd> xoá tìm · <kbd>F8</kbd> in bếp · <kbd>F9</kbd> tính tiền</p>
+  </section>
+</div>
+
+<script>
+(() => {
+  const root = document.querySelector('.quay');
+  const search = document.getElementById('q-search');
+  const cat = document.getElementById('q-cat');
+  const items = [...root.querySelectorAll('.q-items .q-item[data-id]')];
+  const none = root.querySelector('.q-none');
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
+  let area = '';
+
+  function filter() {
+    const q = norm(search.value), c = cat.value;
+    let shown = 0;
+    for (const el of items) {
+      const k = el.dataset.k, words = k.split(' '), ini = words[words.length - 1];
+      const qq = q.replace(/\s+/g, '');
+      const ok = (!c || el.dataset.cat === c) && (!q || k.includes(q) || ini.split('|').some(x => x.startsWith(qq)));
+      el.hidden = !ok; if (ok) shown++;
+    }
+    none.hidden = shown > 0;
+  }
+  function tableId() { return document.getElementById('q-live')?.dataset.table; }
+  function live(url, method = 'GET') {
+    return htmx.ajax(method, url, { target: '#q-live', swap: 'outerHTML' });
+  }
+  function add(id) {
+    const t = tableId();
+    if (!t) return;
+    live(`/t/${t}/add/${id}`, 'POST');
+  }
+  function applyArea() {
+    root.querySelectorAll('.q-area').forEach(b => b.classList.toggle('on', b.dataset.area === area));
+    root.querySelectorAll('.q-tbl').forEach(b => b.hidden = !!area && b.dataset.area !== area);
+  }
+
+  search.addEventListener('input', filter);
+  cat.addEventListener('change', () => { filter(); search.focus(); });
+  root.addEventListener('click', e => {
+    const it = e.target.closest('.q-item[data-id]');
+    if (it) { add(it.dataset.id); return; }
+    const tb = e.target.closest('.q-tbl');
+    if (tb) { live(`/quay/live?t=${tb.dataset.t}`); history.replaceState(null, '', `/quay?t=${tb.dataset.t}`); return; }
+    const ar = e.target.closest('.q-area');
+    if (ar) { area = ar.dataset.area; applyArea(); }
+  });
+  search.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const first = items.find(el => !el.hidden); if (first) { add(first.dataset.id); search.select(); } }
+    if (e.key === 'Escape') { search.value = ''; filter(); }
+  });
+  document.addEventListener('keydown', e => {
+    if (document.querySelector('#modal .backdrop')) return;  // đang mở hộp thanh toán
+    if (e.key === 'F9') { e.preventDefault(); document.getElementById('q-pay')?.click(); }
+    if (e.key === 'F8') { e.preventDefault(); document.getElementById('q-send')?.click(); }
+  });
+  document.body.addEventListener('htmx:afterSwap', e => {
+    if (e.detail.target.id === 'q-live' || e.detail.elt?.id === 'q-live') {
+      applyArea();
+      if (!document.querySelector('#modal .backdrop') && matchMedia('(pointer: fine)').matches) search.focus();
+    }
+  });
+  if (matchMedia('(pointer: fine)').matches) search.focus();
+})();
+</script>
+{% endblock %}

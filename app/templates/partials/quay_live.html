@@ -1,0 +1,85 @@
+{% from "_icons.html" import icon %}
+{% set qty = (order.lines|sum(attribute='qty')) if order else 0 %}
+{% set pending = (order.lines|selectattr('bar_status', 'equalto', 'new')|list) if order else [] %}
+<div id="q-live" class="q-live" data-table="{{ table.id if table else '' }}">
+
+  {# ----- Bên trái: khu vực + bàn ----- #}
+  <section class="q-tables" aria-label="Danh sách bàn">
+    <div class="q-areas" role="tablist">
+      <button type="button" role="tab" class="q-area on" data-area="">Tất cả</button>
+      {% for a in areas %}<button type="button" role="tab" class="q-area" data-area="{{ a }}">{{ a }}</button>{% endfor %}
+    </div>
+    <div class="q-grid">
+      {% for a, ts in areas.items() %}{% for t in ts %}
+      {% set i = info.get(t.id) %}
+      <button type="button" class="q-tbl {{ 'busy' if i }} {{ 'sel' if table and t.id == table.id }}" data-area="{{ a }}"
+              data-t="{{ t.id }}" aria-pressed="{{ 'true' if table and t.id == table.id else 'false' }}"
+              aria-label="Bàn {{ t.name }}{% if i %}, {{ i.total|vnd }} đồng{% endif %}">
+        <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+          <path d="M9 9h18v20a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5z" fill="{{ '#F2B632' if i else 'none' }}" stroke="{{ '#8A5A2B' if i else '#9AA59F' }}" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M27 14h3.5a4 4 0 0 1 0 8H27" fill="none" stroke="{{ '#8A5A2B' if i else '#9AA59F' }}" stroke-width="2.2"/>
+          {% if i %}<path d="M9 13h18" stroke="#FFF7DF" stroke-width="3"/>{% endif %}
+        </svg>
+        <b>{{ t.name }}</b>
+        {% if i %}<small>{{ i.total|k }} · {{ i.mins }}′</small>{% endif %}
+        {% if i and i.pending and cfg.HOME_SCREEN != 'quay' %}<span class="q-dot" title="{{ i.pending }} món chưa in bếp">{{ i.pending }}</span>{% endif %}
+      </button>
+      {% endfor %}{% endfor %}
+      {% if not areas %}<p class="hint">Chưa có bàn. Vào Thực đơn → Thêm bàn.</p>{% endif %}
+    </div>
+  </section>
+
+  {# ----- Bên phải: hoá đơn bàn đang chọn ----- #}
+  <section class="q-bill" aria-label="Hoá đơn">
+    {% if table %}
+    <header class="q-bill-head">
+      <h2>Bàn: {{ table.name }}</h2>
+      <p>{% if order and order.lines %}HĐ #{{ order.id }} · vào {{ order.created_at.strftime('%H:%M') }} · {{ order.created_at|mins }} phút{% else %}Bàn trống — chọn món ở giữa{% endif %}</p>
+    </header>
+
+    <div class="q-lines">
+      <div class="q-row q-hd"><span>Món</span><span>SL</span><span>T.tiền</span></div>
+      {% if order %}{% for l in order.lines %}
+      <div class="q-row {{ 'new' if l.bar_status == 'new' and cfg.HOME_SCREEN != 'quay' }}">
+        <span class="q-nm">{{ l.item_name }}{% if l.note %}<small>{{ l.note }}</small>{% endif %}</span>
+        <span class="q-qty">
+          <button type="button" aria-label="Bớt {{ l.item_name }}" hx-post="/line/{{ l.id }}/dec" hx-target="#q-live" hx-swap="outerHTML">{{ icon('minus', 14) }}</button>
+          <b>{{ l.qty }}</b>
+          <button type="button" aria-label="Thêm {{ l.item_name }}" hx-post="/line/{{ l.id }}/inc" hx-target="#q-live" hx-swap="outerHTML">{{ icon('plus', 14) }}</button>
+        </span>
+        <span class="q-amt">{{ l.amount|vnd }}</span>
+      </div>
+      {% endfor %}{% endif %}
+    </div>
+
+    <footer class="q-foot">
+      <div class="q-sum"><span>Tiền ăn uống ({{ qty }} món)</span><b>{{ subtotal|vnd }}<small>đ</small></b></div>
+      {% if 'thanh_toan' in perms %}
+      <button type="button" id="q-pay" class="btn pay q-paybtn" {% if not subtotal %}disabled{% endif %}
+              hx-get="/t/{{ table.id }}/pay" hx-target="#modal">{{ icon('wallet', 20) }} Tính tiền bàn {{ table.name }} <kbd>F9</kbd></button>
+      {% endif %}
+      <div class="q-tools">
+        <button type="button" id="q-send" class="btn quiet" {% if not pending %}disabled{% endif %}
+                hx-post="/t/{{ table.id }}/send" hx-target="#q-live" hx-swap="outerHTML">{{ icon('printer', 16) }} In bếp{% if pending %} ({{ pending|length }}){% endif %} <kbd>F8</kbd></button>
+        {% if order and order.lines %}
+        {% if cfg.PRINT_MODE == 'lan' %}
+        <button type="button" class="btn quiet" hx-post="/t/{{ table.id }}/prebill" hx-target="#modal" hx-swap="beforeend">Tạm tính</button>
+        {% elif cfg.PRINT_MODE == 'browser' %}
+        <a class="btn quiet" href="/print/order/{{ order.id }}?kind=prebill&back=/quay?t={{ table.id }}" hx-boost="false">Tạm tính</a>
+        {% endif %}
+        <form hx-post="/t/{{ table.id }}/move" class="q-move">
+          <select name="to" onchange="this.value && this.form.requestSubmit()" aria-label="Chuyển hoặc gộp bàn">
+            <option value="">Chuyển bàn…</option>
+            {% for t in tables if t.id != table.id %}<option value="{{ t.id }}">Sang bàn {{ t.name }}{% if info.get(t.id) %} (gộp){% endif %}</option>{% endfor %}
+          </select>
+        </form>
+        {% if 'huy' in perms %}
+        <button type="button" class="btn quiet danger" hx-post="/t/{{ table.id }}/cancel"
+                hx-confirm="Huỷ toàn bộ hoá đơn bàn {{ table.name }}? Việc huỷ được ghi vào nhật ký.">{{ icon('trash', 16) }} Huỷ</button>
+        {% endif %}
+        {% endif %}
+      </div>
+    </footer>
+    {% endif %}
+  </section>
+</div>

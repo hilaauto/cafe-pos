@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Nhật ký{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Nhật ký</h1>
+  <nav class="tabs">
+    <a href="/logs" class="{{ 'on' if tab == 'audit' }}">Thao tác nhân viên</a>
+    <a href="/logs/system" class="{{ 'on' if tab == 'system' }}">Log hệ thống</a>
+  </nav>
+</header>
+
+{% if tab == 'audit' %}
+{% set qs = 'd1=' ~ d1 ~ '&d2=' ~ d2 ~ ('&user=' ~ user if user else '') ~ '&q=' ~ (q|urlencode) %}
+<form class="logs-filter panel" method="get" action="/logs">
+  <label class="field">Từ ngày<input type="date" name="d1" value="{{ d1 }}"></label>
+  <label class="field">Đến ngày<input type="date" name="d2" value="{{ d2 }}"></label>
+  <label class="field">Nhân viên
+    <select name="user"><option value="">Tất cả</option>
+      {% for u in users %}<option value="{{ u.id }}" {% if user == u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}
+    </select></label>
+  <label class="field">Loại
+    <select name="g">
+      {% for k, lab in GROUPS.items() %}<option value="{{ k }}" {% if g == k %}selected{% endif %}>{{ lab }}</option>{% endfor %}
+      <optgroup label="Từng hành động">
+        {% for k, v in ACTIONS.items() %}<option value="{{ k }}" {% if g == k %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}
+      </optgroup>
+    </select></label>
+  <label class="field grow">Tìm<input name="q" value="{{ q }}" placeholder="Bàn 5, HĐ #120, tên món…"></label>
+  <button class="btn pay">{{ icon('search', 18) }} Lọc</button>
+  <a class="btn" href="/logs/export?{{ qs }}&g={{ g }}" hx-boost="false">{{ icon('download', 18) }} Excel</a>
+</form>
+
+<div class="alert-sum">
+  {% for code, lab in [('line_cancel', 'Huỷ món đã gửi'), ('order_cancel', 'Huỷ hoá đơn'), ('order_discount', 'Thu có giảm giá'),
+                       ('bill_reprint', 'In lại hoá đơn'), ('item_price', 'Đổi giá món'), ('login_fail', 'Đăng nhập sai')] %}
+  {% set n = counts.get(code, 0) %}
+  <a href="/logs?{{ qs }}&g={{ code }}" class="{{ 'hot' if n and ACTIONS[code][1] == 'danger' }}"><b>{{ n }}</b><span class="hint">{{ lab }}</span></a>
+  {% endfor %}
+</div>
+
+<p class="hint">{{ total }} dòng · {{ d1.strftime('%d/%m/%Y') }} – {{ d2.strftime('%d/%m/%Y') }}. Nhật ký giữ 400 ngày, nhân viên không sửa/xoá được.</p>
+<div class="log-list">
+  <div class="log-row hd"><span>Giờ</span><span>Người</span><span>Hành động</span><span>Đối tượng · chi tiết</span><span class="amt">Số tiền</span></div>
+  {% for r in rows %}
+  <div class="log-row">
+    <time title="{{ r.at.strftime('%d/%m/%Y %H:%M:%S') }}">{{ r.at.strftime('%H:%M' if d1 == d2 else '%d/%m %H:%M') }}</time>
+    <span class="l-who">{{ r.user_name or '—' }}</span>
+    <span class="l-what"><span class="lv lv-{{ r.level }}">{{ r.label }}</span></span>
+    <span class="l-det">{{ r.target }}{% if r.detail %}<small>{{ r.detail }}{% if r.ip %} · {{ r.ip }}{% endif %}</small>{% elif r.ip %}<small>{{ r.ip }}</small>{% endif %}</span>
+    <span class="amt">{{ (r.amount|vnd) if r.amount else '' }}</span>
+  </div>
+  {% else %}
+  <div class="log-row"><span class="hint">Không có thao tác nào khớp bộ lọc.</span></div>
+  {% endfor %}
+</div>
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}<a class="btn" href="/logs?{{ qs }}&g={{ g }}&page={{ page - 1 }}">Mới hơn</a>{% endif %}
+  <span class="hint">Trang {{ page }}/{{ pages }}</span>
+  {% if page < pages %}<a class="btn" href="/logs?{{ qs }}&g={{ g }}&page={{ page + 1 }}">Cũ hơn</a>{% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<form class="logs-filter panel" method="get" action="/logs/system">
+  <label class="field">Số dòng cuối
+    <select name="n">{% for v in [200, 400, 1000, 3000] %}<option {% if n == v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label class="field">Mức
+    <select name="level"><option value="">Tất cả</option><option value="warn" {% if level == 'warn' %}selected{% endif %}>Chỉ cảnh báo &amp; lỗi</option></select></label>
+  <button class="btn pay">Xem</button>
+  <a class="btn" href="/logs/system/download" hx-boost="false">{{ icon('download', 18) }} Tải file log</a>
+</form>
+<p class="hint">File: <code>{{ log_file }}</code> (xoay vòng 5 MB × 10 file).
+  Máy in: {% if printer_status.ok_at %}in tốt lần cuối {{ printer_status.ok_at.strftime('%H:%M %d/%m') }}{% else %}chưa in lần nào từ khi khởi động{% endif %}{% if printer_status.err_at %}; lỗi lần cuối {{ printer_status.err_at.strftime('%H:%M %d/%m') }}: {{ printer_status.err }}{% endif %}.</p>
+<pre class="syslog">{% for l in lines %}<span class="{{ 'e' if ' ERROR ' in l or ' CRITICAL ' in l or l.startswith('Traceback') else 'w' if ' WARNING ' in l else '' }}">{{ l }}</span>
+{% else %}Chưa có log.{% endfor %}</pre>
+<script>document.querySelector('.syslog')?.scrollTo(0, 1e9)</script>
+{% endif %}
+{% endblock %}

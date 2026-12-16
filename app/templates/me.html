@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Tài khoản của tôi{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ me.name }}</h1>
+  <div class="bar-tools">
+    {% if 'nhan_vien' in perms and not must_pin %}<a class="btn" href="/settings">{{ icon('gear', 18) }} Cài đặt quán</a><a class="btn" href="/logs">{{ icon('log', 18) }} Nhật ký</a><a class="btn" href="/backup">{{ icon('safe', 18) }} Sao lưu</a>{% endif %}
+    <a class="btn" href="/logout" hx-boost="false">{{ icon('logout', 18) }} Đổi người dùng</a>
+  </div>
+</header>
+{% if must_pin %}<p class="err" style="margin:0 0 12px">Tài khoản quản trị đang dùng PIN dễ đoán. Đổi PIN mới bên dưới trước khi dùng tiếp (không dùng 1234, 0000, 1111, các số giống nhau…).</p>{% endif %}
+<div class="admin-grid">
+  {% if not must_pin %}
+  <section class="panel">
+    <h2>Quyền của tôi</h2>
+    {% if me.perm_set %}
+    <ul class="perm-list">
+      {% for k, (label, desc) in PERMS.items() if k in me.perm_set %}<li><b>{{ label }}</b><span class="hint">{{ desc }}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="hint">Tài khoản chưa được cấp quyền nào. Báo chủ quán cấp quyền trong mục Nhân viên.</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel">
+    <h2>Đổi mã PIN</h2>
+    {% if request.query_params.get('ok') == '1' %}<p class="ok-msg">Đã đổi PIN.</p>{% endif %}
+    {% if request.query_params.get('ok') == 'pw' %}<p class="ok-msg">Đã đổi mật khẩu từ xa.</p>{% endif %}
+    {% if err %}<p class="err">{{ err }}</p>{% endif %}
+    <form class="stack" method="post" action="/me/pin">
+      <label class="field">PIN hiện tại<input name="old" type="password" inputmode="numeric" required></label>
+      <label class="field">PIN mới (4–8 chữ số)<input name="new" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required></label>
+      <button class="btn pay">Đổi PIN</button>
+    </form>
+    {% if not must_pin %}
+
+    <h2>Mật khẩu đăng nhập từ xa</h2>
+    {% if me.pw_hash %}
+    <form class="stack" method="post" action="/me/password">
+      <label class="field">PIN hiện tại (để xác nhận)<input name="pin" type="password" inputmode="numeric" required></label>
+      <label class="field">Mật khẩu mới<input name="new" type="password" autocomplete="new-password" minlength="10" required placeholder="≥ 10 ký tự, có chữ và số"></label>
+      <label class="field">Nhập lại mật khẩu mới<input name="new2" type="password" autocomplete="new-password" minlength="10" required></label>
+      <button class="btn pay">Đổi mật khẩu</button>
+    </form>
+    {% else %}<p class="hint">Tài khoản này chỉ đăng nhập được ở quán. Muốn làm việc từ xa, báo chủ quán cấp mật khẩu.</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+{% if not must_pin %}<section class="ov-panel ov-install" data-install-card hidden>
+  <div><h2>Cài app ra màn hình chính</h2><p class="hint" data-install-hint>Mở như một ứng dụng, không cần gõ địa chỉ.</p></div>
+  <button type="button" class="btn pay" data-install-btn hidden>{{ icon('download', 18) }} Cài app</button>
+</section>{% endif %}
+{% endblock %}

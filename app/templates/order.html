@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Bàn {{ table.name }}{% endblock %}
+{% block bodyclass %}is-order{% endblock %}
+{% block content %}
+<div class="order">
+  <aside class="cats">
+    <a href="/" class="back">{{ icon('back') }}<span>Sơ đồ bàn</span></a>
+    <button class="cat on" data-cat="all">Tất cả</button>
+    {% for c in cats %}
+    <button class="cat" data-cat="{{ c.id }}"><i class="dot c{{ cat_idx[c.id] }}"></i>{{ c.name }}</button>
+    {% endfor %}
+  </aside>
+
+  <section class="dishes">
+    <label class="find">{{ icon('search') }}
+      <input type="search" placeholder="Tìm món, gõ không dấu cũng được" oninput="findDish(this.value)">
+    </label>
+    <div class="dish-grid" id="dishes">
+      {% for it in items %}
+      <button class="dish c{{ cat_idx.get(it.category_id, 0) }} {{ 'has-img' if it.image or any_img }}" data-cat="{{ it.category_id }}" data-name="{{ it.name|lower }}"
+              hx-post="/t/{{ table.id }}/add/{{ it.id }}" hx-target="#ticket" hx-swap="outerHTML">
+        {% if it.image %}<img class="d-img" src="/img/{{ it.image }}" alt="" loading="lazy">
+        {% elif any_img %}<span class="d-img d-noimg">{{ it.name[:1] }}</span>
+        {% else %}<span class="d-mark">{{ it.name[:1] }}</span>{% endif %}
+        <span class="d-name">{{ it.name }}</span>
+        <span class="d-price">{{ it.price|vnd }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% include "partials/order_panel.html" %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+document.querySelectorAll('.cat').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.cat').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const id = btn.dataset.cat;
+  document.querySelectorAll('.dish').forEach(d => d.hidden = !(id === 'all' || d.dataset.cat === id));
+}));
+function findDish(q) {
+  q = fold(q);
+  document.querySelectorAll('.dish').forEach(d => d.hidden = !fold(d.dataset.name).includes(q));
+}
+// chạm món: nháy nhẹ để biết đã thêm
+document.addEventListener('click', e => {
+  const d = e.target.closest('.dish'); if (!d) return;
+  d.classList.remove('tap'); void d.offsetWidth; d.classList.add('tap');
+});
+function toggleTicket() { document.body.classList.toggle('ticket-open'); }
+</script>
+{% endblock %}

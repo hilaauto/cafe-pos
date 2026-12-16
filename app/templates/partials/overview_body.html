@@ -1,0 +1,64 @@
+{% from "_icons.html" import icon %}
+<div id="ov-body" class="ov" hx-get="/tong-quan" hx-trigger="every 60s [document.visibilityState=='visible']" hx-target="#ov-body" hx-swap="outerHTML">
+  <p class="ov-upd hint">Cập nhật {{ ov.updated.strftime('%H:%M') }} · tự làm mới mỗi phút</p>
+
+  <div class="ov-cards">
+    <a class="ov-card hero" href="/report">
+      <span>Doanh thu hôm nay</span>
+      <b>{{ r.total|vnd }}<small>đ</small></b>
+      <em>{{ r.n_orders }} hoá đơn{% if r.n_orders %} · TB {{ r.avg|vnd }}đ{% endif %}</em>
+      {% if r.change is not none %}<i class="ov-chg {{ 'up' if r.change >= 0 else 'down' }}">{{ '+' if r.change >= 0 }}{{ r.change }}% so với {{ r.prev_note }}</i>{% endif %}
+    </a>
+    <a class="ov-card" href="{{ '/?map=1' if 'ban' in perms else '#' }}">
+      <span>Đang phục vụ</span>
+      <b>{{ ov.open_tables }} <small>bàn</small></b>
+      <em>tạm tính {{ ov.open_amount|vnd }}đ</em>
+    </a>
+    <div class="ov-card">
+      <span>Tiền mặt / CK</span>
+      <b class="ov-split">{{ r.by_method.get('cash', 0)|tr }} <small>/</small> {{ r.by_method.get('transfer', 0)|tr }}</b>
+      <em>đã thu hôm nay</em>
+    </div>
+    <a class="ov-card {{ 'warn' if ov.cancels or ov.discount }}" href="{{ '/logs?g=alert' if 'nhan_vien' in perms else '#' }}">
+      <span>Huỷ món · giảm giá</span>
+      <b>{{ ov.cancels }} <small>lần huỷ</small></b>
+      <em>huỷ {{ ov.cancel_amount|vnd }}đ · giảm {{ ov.discount|vnd }}đ</em>
+    </a>
+  </div>
+
+  <section class="ov-panel">
+    <h2>Doanh thu 7 ngày <small class="hint">tổng {{ ov.week_total|vnd }}đ</small></h2>
+    <div class="ov-bars">
+      {% for label, d, v, pct in ov.days %}
+      <div class="ov-bar {{ 'today' if label == 'Hôm nay' }}">
+        <span class="ov-day">{{ label }} <small>{{ d.strftime('%d/%m') }}</small></span>
+        <span class="ov-track"><i style="width: {{ [pct, 2]|max if v else 0 }}%"></i></span>
+        <span class="ov-val">{{ v|vnd }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="ov-two">
+    <section class="ov-panel">
+      <h2>Bán chạy hôm nay</h2>
+      {% if r.items %}
+      <ol class="ov-top">
+        {% for name, qty, amt in r.items[:5] %}<li><span>{{ name }}</span><b>{{ qty }}</b><em>{{ amt|vnd }}</em></li>{% endfor %}
+      </ol>
+      {% else %}<p class="hint">Chưa bán món nào hôm nay.</p>{% endif %}
+    </section>
+    <section class="ov-panel">
+      <h2>{% if ov.open_list %}Bàn đang ngồi{% else %}Hoá đơn gần nhất{% endif %}</h2>
+      {% if ov.open_list %}
+      <ol class="ov-top">
+        {% for name, amt, mins in ov.open_list[:6] %}<li><span>Bàn {{ name }}</span><b>{{ mins }}′</b><em>{{ amt|vnd }}</em></li>{% endfor %}
+      </ol>
+      {% elif ov.recent %}
+      <ol class="ov-top">
+        {% for o in ov.recent %}<li><span>#{{ o.id }} · {{ o.paid_at.strftime('%H:%M') }}</span><b>{{ 'CK' if o.payment_method == 'transfer' else 'TM' }}</b><em>{{ o.total|vnd }}</em></li>{% endfor %}
+      </ol>
+      {% else %}<p class="hint">Chưa có hoá đơn hôm nay.</p>{% endif %}
+    </section>
+  </div>
+</div>

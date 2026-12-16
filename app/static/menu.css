@@ -1,0 +1,67 @@
+/* Thực đơn cho khách (/thuc-don) + trang in mã QR. Dùng chung font & màu với app.css */
+.pm-body { background: var(--paper); }
+.pm-hero { background: var(--rail); color: #fff; padding: 44px 22px 34px; text-align: center; }
+.pm-logo { width: 88px; height: 88px; object-fit: contain; border-radius: 20px; background: #fff; padding: 6px; margin-bottom: 14px; }
+.pm-addr a { color: inherit; text-decoration: underline; }
+.qr-logo { width: 22mm; height: 22mm; object-fit: contain; }
+.pm-kicker { margin: 0 0 6px; color: var(--yolk); font-weight: 600; letter-spacing: .02em; }
+.pm-hero h1 { font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 700; letter-spacing: -.02em; }
+.pm-tag { margin: 10px auto 0; max-width: 36ch; color: #CFE2DA; }
+.pm-addr { margin: 6px 0 0; color: #A9C7BC; font-size: .9rem; }
+.pm-wifi { display: inline-block; margin: 18px 0 0; padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.08);
+  color: #E3EFEA; font-size: .9rem; }
+.pm-wifi span { color: var(--yolk); font-weight: 600; }
+
+.pm-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto;
+  padding: 12px max(16px, calc((100% - 1080px) / 2 + 18px));
+  background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.pm-nav::-webkit-scrollbar { display: none; }
+.pm-nav a { flex: none; padding: 8px 16px; border-radius: 99px; background: var(--ground); font-weight: 500; white-space: nowrap; }
+.pm-nav a.on { background: var(--enamel); color: #fff; }
+
+.pm-main { max-width: 1080px; margin: 0 auto; padding: 8px 18px 40px; }
+.pm-sec { scroll-margin-top: 70px; padding-top: 22px; }
+.pm-sec h2 { font-size: 1.45rem; font-weight: 700; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.pm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; column-gap: 40px; }
+.pm-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.pm-item.with-img { grid-template-columns: 96px 1fr auto; }
+.pm-item img { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; background: var(--ground); }
+.pm-text h3 { margin: 0; font-size: 1.08rem; font-weight: 600; }
+.pm-text p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.pm-price { font-weight: 700; font-size: 1.1rem; color: var(--enamel); white-space: nowrap; }
+.pm-empty { text-align: center; color: var(--muted); padding: 60px 0; }
+.pm-foot { text-align: center; color: var(--muted); font-size: .85rem; padding: 10px 20px 40px; }
+
+@media (min-width: 860px) {
+  .pm-list { grid-template-columns: 1fr 1fr; }
+  .pm-item.with-img { grid-template-columns: 120px 1fr auto; }
+  .pm-item img { width: 120px; height: 120px; }
+}
+
+/* ---------- trang in mã QR ---------- */
+.qr-body { background: var(--ground); }
+.qr-tools { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 18px 24px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.qr-tools .hint { flex-basis: 100%; margin: 0; }
+.qr-tools .field { min-width: 170px; }
+.qr-sheet { width: 210mm; min-height: 297mm; margin: 20px auto; background: #fff; display: grid; gap: 0; padding: 8mm; box-sizing: border-box; }
+.qr-sheet.n1 { grid-template-columns: 1fr; }
+.qr-sheet.n2 { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+.qr-sheet.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.qr-sheet.n6 { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); }
+.qr-sheet.n8 { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); }
+.qr-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3mm; text-align: center;
+  border: 1px dashed #B9C2BB; padding: 6mm; }
+.qr-shop { margin: 0; font-weight: 700; font-size: 20pt; color: var(--rail); }
+.qr-code svg { width: 100%; height: auto; max-width: 70mm; display: block; }
+.n1 .qr-code svg { max-width: 140mm; } .n1 .qr-shop { font-size: 32pt; }
+.n2 .qr-code svg { max-width: 100mm; }
+.n6 .qr-code svg, .n8 .qr-code svg { max-width: 42mm; }
+.n6 .qr-shop, .n8 .qr-shop { font-size: 14pt; }
+.qr-cta { margin: 0; font-weight: 600; font-size: 13pt; }
+.qr-wifi { margin: 0; font-size: 10pt; color: var(--muted); }
+@media print {
+  @page { size: A4; margin: 0; }
+  .no-print { display: none !important; }
+  .qr-body { background: #fff; }
+  .qr-sheet { margin: 0; }
+}

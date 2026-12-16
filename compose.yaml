@@ -1,0 +1,23 @@
+# Triển khai cho 1 quán. Thông tin quán (tên, logo, ngân hàng, máy in…) nhập trong app: menu Cài đặt.
+services:
+  cafe:
+    image: cafe-pos:latest
+    build: .
+    container_name: cafe-pos
+    restart: unless-stopped
+    ports:
+      - "8088:8000"            # đổi 8088 nếu cổng đã bị dùng
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      ADMIN_PIN: "1234"        # PIN ban đầu (chỉ lần chạy đầu). 1234 là PIN yếu: app buộc đổi ngay khi chủ quán đăng nhập lần đầu
+      LOG_LEVEL: INFO          # DEBUG khi cần tra lỗi; log nằm trong volume: logs/app.log
+    volumes:
+      - cafe-data:/app/data    # cafe.db, ảnh món, logo, khoá phiên
+      # Tuỳ chọn: thư mục NAS đã mount trên máy chủ -> Sao lưu > Thư mục chia sẻ nhập /mnt/nas/cafe
+      # - /mnt/nas/backup:/mnt/nas
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  cafe-data:

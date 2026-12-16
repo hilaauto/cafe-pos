@@ -1,0 +1,73 @@
+{% from "_icons.html" import icon %}
+<div class="backdrop" onclick="if(event.target===this)this.remove()">
+  <div class="sheet pay-sheet" role="dialog" aria-label="Thanh toán">
+    <div class="receipt">
+      <h2>Bàn {{ table.name }}</h2>
+      <p class="r-sub">Hoá đơn #{{ order.id }}</p>
+      <table>
+        {% for l in order.lines %}
+        <tr><td>{{ l.qty }}</td><td>{{ l.item_name }}{% if l.note %}<small>{{ l.note }}</small>{% endif %}</td><td>{{ l.amount|vnd }}</td></tr>
+        {% endfor %}
+      </table>
+      <div class="r-row"><span>Tạm tính</span><span>{{ subtotal|vnd }}</span></div>
+      {% if discount %}<div class="r-row"><span>Giảm giá</span><span>−{{ discount|vnd }}</span></div>{% endif %}
+      <div class="r-total"><span>Phải thu</span><b>{{ total|vnd }}đ</b></div>
+    </div>
+
+    <form class="pay-form" hx-post="/t/{{ table.id }}/pay" data-total="{{ total }}">
+      <label class="field">Giảm giá (đ)
+        <input type="number" name="discount" value="{{ discount }}" min="0" max="{{ discount_cap }}" step="1000" inputmode="numeric"
+               hx-get="/t/{{ table.id }}/pay" hx-trigger="change" hx-target="#modal" hx-include="this">
+      </label>
+
+      <fieldset class="cash">
+        <legend>Khách đưa tiền mặt</legend>
+        <input type="text" id="given" inputmode="numeric" placeholder="{{ total|vnd }}" autocomplete="off">
+        <div class="notes">
+          <button type="button" data-v="{{ total }}">Vừa đủ</button>
+          {% for v in [50000, 100000, 200000, 500000] if v > total %}
+          <button type="button" data-v="{{ v }}">{{ (v // 1000) }}k</button>
+          {% endfor %}
+        </div>
+        <p class="change">Thối lại <b id="change">0đ</b></p>
+      </fieldset>
+
+      {% if qr %}
+      <details class="qr"><summary>Mã QR chuyển khoản {{ total|vnd }}đ</summary><img src="{{ qr }}" alt="Mã VietQR" loading="lazy">
+        <small class="hint qr-who">{{ cfg.BANK_NAME }}{% if cfg.BANK_ACC_NAME %} · {{ cfg.BANK_ACC_NAME }}{% endif %} · {{ cfg.BANK_ACC }}</small></details>
+      {% endif %}
+
+      {% if cfg.PRINT_MODE != 'off' %}
+      <div class="print-row">
+        <label class="toggle"><input type="checkbox" name="print_bill" value="true" {% if cfg.PRINT_AUTO_BILL == '1' %}checked{% endif %}> {{ icon('printer', 18) }} In hoá đơn</label>
+        {% if cfg.PRINT_MODE == 'lan' %}
+        <button type="button" class="btn quiet sm" hx-post="/t/{{ table.id }}/prebill" hx-target="#modal" hx-swap="beforeend">In tạm tính</button>
+        {% else %}
+        <a class="btn quiet sm" href="/print/order/{{ order.id }}?kind=prebill&back=/t/{{ table.id }}" hx-boost="false">In tạm tính</a>
+        {% endif %}
+      </div>
+      {% endif %}
+      <div class="pay-actions">
+        <button class="btn pay" name="method" value="cash">Thu tiền mặt</button>
+        <button class="btn alt" name="method" value="transfer">Đã chuyển khoản</button>
+      </div>
+      <button type="button" class="btn quiet" onclick="document.getElementById('modal').innerHTML=''">Quay lại</button>
+    </form>
+  </div>
+</div>
+<script>
+(function () {
+  const form = document.querySelector('.pay-form'), total = +form.dataset.total;
+  const given = document.getElementById('given'), out = document.getElementById('change');
+  const fmt = n => n.toLocaleString('vi-VN') + 'đ';
+  function calc() {
+    const v = +given.value.replace(/\D/g, '');
+    if (given.value) given.value = v.toLocaleString('vi-VN');
+    const c = v - total;
+    out.textContent = v ? (c >= 0 ? fmt(c) : 'còn thiếu ' + fmt(-c)) : '0đ';
+    out.classList.toggle('short', v > 0 && c < 0);
+  }
+  given.addEventListener('input', calc);
+  form.querySelectorAll('.notes button').forEach(b => b.addEventListener('click', () => { given.value = b.dataset.v; calc(); }));
+})();
+</script>

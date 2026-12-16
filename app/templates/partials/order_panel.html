@@ -1,0 +1,79 @@
+{% from "_icons.html" import icon %}
+{% set pending = (order.lines|selectattr('bar_status', 'equalto', 'new')|list) if order else [] %}
+{% set qty = (order.lines|sum(attribute='qty')) if order else 0 %}
+<section id="ticket" class="ticket">
+  <header class="tk-head">
+    <div>
+      <h2>Bàn {{ table.name }}</h2>
+      <p class="tk-sub">{% if order %}Hoá đơn #{{ order.id }}{% if order.created_by_name %} · {{ order.created_by_name }}{% endif %} · vào lúc {{ order.created_at.strftime('%H:%M') }} ({{ order.created_at|mins }} phút){% else %}Chưa mở hoá đơn{% endif %}</p>
+    </div>
+    {% if order and order.lines %}
+    <form hx-post="/t/{{ table.id }}/move" class="move">
+      <select name="to" onchange="this.value && this.form.requestSubmit()" aria-label="Chuyển hoặc gộp bàn">
+        <option value="">Chuyển bàn</option>
+        {% for t in tables if t.id != table.id %}<option value="{{ t.id }}">Sang bàn {{ t.name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+  </header>
+
+  <ol class="tk-lines">
+    {% if order %}{% for l in order.lines %}
+    <li class="tk-line s-{{ l.bar_status }}">
+      <div class="tl-qty">
+        <button aria-label="Bớt" hx-post="/line/{{ l.id }}/dec" hx-target="#ticket" hx-swap="outerHTML">{{ icon('minus', 16) }}</button>
+        <b>{{ l.qty }}</b>
+        <button aria-label="Thêm" hx-post="/line/{{ l.id }}/inc" hx-target="#ticket" hx-swap="outerHTML">{{ icon('plus', 16) }}</button>
+      </div>
+      <div class="tl-body">
+        <div class="tl-name">{{ l.item_name }}
+          {% if l.bar_status == 'new' %}<em class="st new">chưa gửi</em>
+          {% elif l.bar_status == 'sent' %}<em class="st sent">đang pha</em>
+          {% else %}<em class="st done">{{ icon('check', 12) }} đã ra</em>{% endif %}
+        </div>
+        <form hx-post="/line/{{ l.id }}/note" hx-target="#ticket" hx-swap="outerHTML" hx-trigger="change">
+          <input class="tl-note" name="note" value="{{ l.note }}" placeholder="+ ghi chú: ít đá, ít ngọt…">
+        </form>
+      </div>
+      <div class="tl-amt">{{ l.amount|vnd }}</div>
+    </li>
+    {% endfor %}{% endif %}
+    {% if not order or not order.lines %}
+    <li class="tk-empty">Chạm vào món bên trái để thêm vào bàn này.</li>
+    {% endif %}
+  </ol>
+
+  <footer class="tk-foot">
+    <div class="tk-total"><span>{{ qty }} món</span><b>{{ subtotal|vnd }}<small>đ</small></b></div>
+    <div class="tk-actions">
+      <button class="btn send" {% if not pending %}disabled{% endif %}
+              hx-post="/t/{{ table.id }}/send" hx-target="#ticket" hx-swap="outerHTML">
+        {{ icon('send', 18) }} Gửi pha chế{% if pending %} <span class="pill">{{ pending|length }}</span>{% endif %}</button>
+      {% if 'thanh_toan' in perms %}
+      <button class="btn pay" {% if not subtotal %}disabled{% endif %}
+              hx-get="/t/{{ table.id }}/pay" hx-target="#modal">{{ icon('wallet', 18) }} Thanh toán</button>
+      {% else %}
+      <button class="btn" disabled title="Gọi thu ngân để tính tiền">{{ icon('lock', 18) }} Gọi thu ngân</button>
+      {% endif %}
+    </div>
+    {% if order and order.lines and 'huy' in perms %}
+    <button class="btn quiet danger" hx-post="/t/{{ table.id }}/cancel"
+            hx-confirm="Huỷ toàn bộ hoá đơn bàn {{ table.name }}? Thao tác này không hoàn tác được.">{{ icon('trash', 16) }} Huỷ hoá đơn</button>
+    {% endif %}
+  </footer>
+
+  {# thanh tóm tắt dính đáy trên điện thoại #}
+  <div class="tk-peek">
+    <button class="tk-peek-sum" type="button" onclick="toggleTicket()" aria-label="Mở / đóng phiếu bàn {{ table.name }}">
+      <span class="pk-line">Bàn {{ table.name }} · {{ qty }} món <i class="pk-chev" aria-hidden="true">▲</i></span>
+      <b>{{ subtotal|vnd }}đ</b>
+    </button>
+    <button class="pk-btn send" {% if not pending %}disabled{% endif %} aria-label="Gửi pha chế"
+            hx-post="/t/{{ table.id }}/send" hx-target="#ticket" hx-swap="outerHTML">
+      {{ icon('send', 20) }}{% if pending %}<span class="pill">{{ pending|length }}</span>{% endif %}</button>
+    {% if 'thanh_toan' in perms %}
+    <button class="pk-btn pay" {% if not subtotal %}disabled{% endif %}
+            hx-get="/t/{{ table.id }}/pay" hx-target="#modal">{{ icon('wallet', 20) }} Thu tiền</button>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Nhân viên & phân quyền{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Nhân viên & phân quyền</h1>
+  {% if editing or form %}<a class="btn" href="/users">{{ icon('plus', 18) }} Thêm nhân viên</a>{% endif %}
+</header>
+{% if msg %}<p class="ok-msg">{{ msg }}</p>{% endif %}
+{% for x in users if x.pw_hash and x.active and x.username in ['admin', 'quanly', 'chuquan', 'root'] %}
+<p class="warn-msg">Tài khoản “{{ x.name }}” đăng nhập từ xa được nhưng tên đăng nhập “{{ x.username }}” rất dễ đoán. Nên đổi sang tên khác.</p>
+{% endfor %}
+
+{% set u = editing %}
+{% set f = form or {} %}
+{% set cur = (u.perm_set if u else []) %}
+<div class="admin-grid users-grid">
+  <section class="panel">
+    <h2>Danh sách</h2>
+    <div class="staff">
+      {% for x in users %}
+      <a class="staff-row {{ 'on' if u and u.id == x.id }} {{ 'off' if not x.active }}" href="/users?edit={{ x.id }}">
+        <i class="avatar">{{ x.name[:1] }}</i>
+        <span class="st-name"><b>{{ x.name }}{% if x.pw_hash %} <i class="pchip remote-chip" title="Được đăng nhập từ xa">Từ xa</i>{% endif %}</b><small>{{ x.username }} · {{ ROLES.get(x.role, ROLES['custom'])[0] }}{% if not x.active %} · đã khoá{% endif %}</small></span>
+        <span class="st-perms">
+          {% for k in PERMS if k in x.perm_set %}<i class="pchip" title="{{ PERMS[k][0] }}">{{ PERM_SHORT[k] }}</i>{% endfor %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>{% if u %}Sửa: {{ u.name }}{% else %}Thêm nhân viên{% endif %}</h2>
+    {% if err %}<p class="err">{{ err }}</p>{% endif %}
+    <form class="stack" method="post" action="/users" id="user-form">
+      <input type="hidden" name="id" value="{{ u.id if u else '' }}">
+      <div class="two">
+        <label class="field">Tên hiển thị<input name="name" required value="{{ f.get('name', u.name if u else '') }}" placeholder="Lan"></label>
+        <label class="field">Tên đăng nhập<input name="username" required value="{{ f.get('username', u.username if u else '') }}" placeholder="lan" autocapitalize="off"></label>
+      </div>
+      <label class="field">{% if u %}PIN mới (để trống nếu không đổi){% else %}Mã PIN (4–8 chữ số){% endif %}
+        <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" {% if not u %}required{% endif %}></label>
+
+      <fieldset class="remote">
+        <legend>Đăng nhập từ xa (qua tên miền) <small>{% if u and u.pw_hash %}Đang <b>bật</b>.{% else %}Đang tắt.{% endif %}
+          Chỉ cấp cho người cần làm việc từ ngoài quán.</small></legend>
+        <label class="field">{% if u and u.pw_hash %}Mật khẩu mới (để trống nếu không đổi){% else %}Mật khẩu từ xa (để trống = không cho đăng nhập từ xa){% endif %}
+          <input name="password" type="password" autocomplete="new-password" minlength="10" placeholder="≥ 10 ký tự, có chữ và số"></label>
+        {% if u and u.pw_hash %}<label class="toggle"><input type="checkbox" name="no_remote" value="1"> Tắt đăng nhập từ xa (xoá mật khẩu)</label>{% endif %}
+      </fieldset>
+
+      <label class="field">Vai trò mẫu
+        <select name="role" id="role">
+          {% for k, (label, plist) in ROLES.items() %}
+          <option value="{{ k }}" data-perms="{{ plist|join(',') }}" {% if (f.get('role') or (u.role if u else 'order')) == k %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <fieldset class="perms">
+        <legend>Quyền chi tiết <small>chọn vai trò để tick nhanh, sau đó chỉnh từng quyền</small></legend>
+        {% for k, (label, desc) in PERMS.items() %}
+        <label class="perm">
+          <input type="checkbox" name="perm_{{ k }}" value="1"
+                 {% if (f and f.get('perm_' ~ k)) or (not f and (k in cur or (not u and k in ROLES['order'][1]))) %}checked{% endif %}>
+          <span><b>{{ label }}</b><small>{{ desc }}</small></span>
+        </label>
+        {% endfor %}
+      </fieldset>
+
+      <label class="toggle"><input type="checkbox" name="active" value="1" {% if (not u) or u.active %}checked{% endif %}> Đang làm việc (bỏ chọn để khoá đăng nhập)</label>
+      <button class="btn pay">{{ icon('check', 18) }} Lưu</button>
+    </form>
+    {% if u and u.id != me.id %}
+    <div class="user-delete">
+      {% if u.active %}
+      <p class="hint">Muốn xoá hẳn nhân viên này: bỏ chọn <b>Đang làm việc</b>, bấm Lưu, rồi nút <b>Xoá hẳn</b> sẽ hiện ở đây. Nhân viên nghỉ tạm thì chỉ cần khoá.</p>
+      {% else %}
+      <form method="post" action="/users/{{ u.id }}/delete" hx-boost="false"
+            onsubmit="return confirm('Xoá hẳn {{ u.name }} ({{ u.username }})? Không hoàn tác được. Hoá đơn và nhật ký cũ vẫn giữ tên người này.')">
+        <button class="btn danger">{{ icon('trash', 18) }} Xoá hẳn nhân viên này</button>
+      </form>
+      <p class="hint">Hoá đơn, doanh thu và nhật ký cũ vẫn giữ tên {{ u.name }}. Tên đăng nhập <b>{{ u.username }}</b> được giải phóng để dùng lại.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const role = document.getElementById('role'); if (!role) return;
+  role.addEventListener('change', () => {
+    const list = (role.selectedOptions[0].dataset.perms || '').split(',');
+    if (role.value === 'custom') return;
+    document.querySelectorAll('.perm input').forEach(cb => cb.checked = list.includes(cb.name.slice(5)));
+  });
+  // sửa tay một quyền -> vai trò thành Tuỳ chỉnh (nếu không còn khớp mẫu)
+  document.querySelectorAll('.perm input').forEach(cb => cb.addEventListener('change', () => {
+    const on = [...document.querySelectorAll('.perm input:checked')].map(c => c.name.slice(5)).sort().join(',');
+    const match = [...role.options].find(o => o.value !== 'custom' && o.dataset.perms.split(',').sort().join(',') === on);
+    role.value = match ? match.value : 'custom';
+  }));
+})();
+</script>
+{% endblock %}
