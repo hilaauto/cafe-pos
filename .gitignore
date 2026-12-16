@@ -7,3 +7,7 @@ data/
 *.tar
 *.zip
 data/backups/
+.pytest_cache/
+*.tar
+*.zip
+data/backups/
