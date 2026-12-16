@@ -110,3 +110,5 @@ Test (41 test) dùng thư mục dữ liệu tạm, không đụng tới `data/` 
 - Host và router nên cắm UPS. App chạy trong LAN nên mất internet vẫn bán được (chỉ ảnh QR VietQR cần internet ở thiết bị hiển thị).
 - Không mở cổng 8088 ra Internet. Nếu cần xem từ xa, dùng Tailscale/WireGuard hoặc Cloudflare Tunnel (xem mục Đăng nhập từ xa).
 - Chế độ "khách/từ xa" nhận diện bằng tên miền công khai hoặc header `Cf-Connecting-IP` (có header là bị hạn chế hơn, nên giả header không lợi gì). IP để khoá đăng nhập chỉ lấy từ header khi request đến từ proxy tin cậy (`TRUSTED_PROXIES`, mặc định mạng Docker `172.16.0.0/12` và localhost, tức container cloudflared); máy trong LAN gọi thẳng cổng 8088 bị tính theo IP thật, không giả được để né khoá. Mạng Docker dùng dải khác thì đặt biến `TRUSTED_PROXIES`.
+#   c a f e - p o s  
+ 
