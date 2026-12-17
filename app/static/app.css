@@ -376,6 +376,18 @@ body.is-order .stage { padding: 0; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; font-style: normal; font-weight: 700;
   background: var(--yolk); color: #3A2A00; flex: none; }
 .avatar.big { width: 64px; height: 64px; font-size: 1.6rem; }
+/* mỗi người một màu, gán theo họ tên (app/ui.py: avatar_class) */
+.avatar { color: #fff; letter-spacing: 0; }
+.av0 { background: var(--yolk); color: #3A2A00; }
+.av1 { background: #1F6F5C; }
+.av2 { background: #B4532A; }
+.av3 { background: #5B4BA8; }
+.av4 { background: #2D6AB0; }
+.av5 { background: #A23B72; }
+.av6 { background: #3E7D32; }
+.av7 { background: #8A5A2B; }
+.av8 { background: #0E7C86; }
+.av9 { background: #4B5563; }
 .rail .rail-me { margin-top: auto; }
 .rail .rail-me span { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail-brand { display: grid; place-items: center; padding: 10px 0; }

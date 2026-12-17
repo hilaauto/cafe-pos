@@ -31,7 +31,7 @@
   <div class="who">
     {% for u in users %}
     <a class="who-card" href="/login?u={{ u.id }}{% if next %}&next={{ next|urlencode }}{% endif %}">
-      <i class="avatar big">{{ u.name[:1] }}</i><b>{{ u.name }}</b>
+      <i class="avatar big {{ u.name|avc }}">{{ u.name|initial }}</i><b>{{ u.name }}</b>
     </a>
     {% endfor %}
   </div>
@@ -45,7 +45,7 @@
   <form class="pinpad" method="post" action="/login" hx-boost="false">
     <input type="hidden" name="uid" value="{{ picked.id }}">
     <input type="hidden" name="next" value="{{ next }}">
-    <div class="who-picked"><i class="avatar big">{{ picked.name[:1] }}</i><b>{{ picked.name }}</b>
+    <div class="who-picked"><i class="avatar big {{ picked.name|avc }}">{{ picked.name|initial }}</i><b>{{ picked.name }}</b>
       <a href="/login{% if next %}?next={{ next|urlencode }}{% endif %}">Không phải tôi</a></div>
     <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8"
            autocomplete="off" autofocus required aria-label="Mã PIN">

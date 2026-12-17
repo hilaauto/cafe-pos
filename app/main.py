@@ -18,6 +18,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from . import audit, auth, backup, config, dashboard, pwa, remote_backup, events, images, logsetup, printing, receipt, reports
+from . import ui
 from .settings import BANKS, CHECKBOXES, FIELDS, HOME_SCREENS, PRINT_MODES, S
 from .db import get_session, init_db
 from .models import Category, DiningTable, Item, Order, OrderLine, User
@@ -117,6 +118,8 @@ def _short_money(n) -> str:
 
 
 templates.env.filters["tr"] = _short_money
+templates.env.filters["initial"] = ui.initial
+templates.env.filters["avc"] = ui.avatar_class
 templates.env.filters["mins"] = lambda dt: int((datetime.now() - dt).total_seconds() // 60) if dt else 0
 
 

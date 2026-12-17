@@ -20,7 +20,7 @@
     <div class="staff">
       {% for x in users %}
       <a class="staff-row {{ 'on' if u and u.id == x.id }} {{ 'off' if not x.active }}" href="/users?edit={{ x.id }}">
-        <i class="avatar">{{ x.name[:1] }}</i>
+        <i class="avatar {{ x.name|avc }}">{{ x.name|initial }}</i>
         <span class="st-name"><b>{{ x.name }}{% if x.pw_hash %} <i class="pchip remote-chip" title="Được đăng nhập từ xa">Từ xa</i>{% endif %}</b><small>{{ x.username }} · {{ ROLES.get(x.role, ROLES['custom'])[0] }}{% if not x.active %} · đã khoá{% endif %}</small></span>
         <span class="st-perms">
           {% for k in PERMS if k in x.perm_set %}<i class="pchip" title="{{ PERMS[k][0] }}">{{ PERM_SHORT[k] }}</i>{% endfor %}

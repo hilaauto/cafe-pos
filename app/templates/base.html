@@ -33,7 +33,7 @@
     <a href="/logs" class="rail-set {{ 'on' if path.startswith('/logs') }}">{{ icon('log', 24) }}<span>Nhật ký</span></a>
     <a href="/backup" class="rail-set {{ 'on' if path.startswith('/backup') }}">{{ icon('safe', 24) }}<span>Sao lưu</span></a>{% endif %}
     <a href="/me" class="rail-me {{ 'on' if path.startswith('/me') }}" title="Tài khoản của tôi">
-      <i class="avatar">{{ me.name[:1] }}</i><span>{{ me.name }}</span></a>
+      <i class="avatar {{ me.name|avc }}">{{ me.name|initial }}</i><span>{{ me.name }}</span></a>
     {% set more_on = path.startswith(('/menu', '/report', '/users', '/settings', '/logs', '/backup', '/me')) %}
     <button type="button" class="rail-more {{ 'on' if more_on }}" aria-expanded="false" aria-controls="more-sheet"
             onclick="const s=document.getElementById('more-sheet');s.hidden=!s.hidden;this.setAttribute('aria-expanded',!s.hidden)">
@@ -41,7 +41,7 @@
   </nav>
   <div id="more-sheet" class="more-sheet" hidden onclick="if(event.target===this){this.hidden=true}">
     <div class="more-card" role="menu" aria-label="Các mục khác">
-      <a href="/me" class="more-me"><i class="avatar">{{ me.name[:1] }}</i><span><b>{{ me.name }}</b><small>Tài khoản, đổi PIN, cài app</small></span></a>
+      <a href="/me" class="more-me"><i class="avatar {{ me.name|avc }}">{{ me.name|initial }}</i><span><b>{{ me.name }}</b><small>Tài khoản, đổi PIN, cài app</small></span></a>
       <div class="more-grid">
         {% if 'thuc_don' in perms %}<a href="/menu" class="{{ 'on' if path.startswith('/menu') }}">{{ icon('menu', 24) }}<span>Thực đơn</span></a>{% endif %}
         {% if 'doanh_thu' in perms %}<a href="/report" class="{{ 'on' if path.startswith('/report') }}">{{ icon('chart', 24) }}<span>Doanh thu</span></a>{% endif %}
