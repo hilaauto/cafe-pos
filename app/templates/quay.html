@@ -18,10 +18,13 @@
       </label>
     </div>
     <div class="q-items" role="list">
-      <div class="q-item q-hd" aria-hidden="true"><span>Món</span><span>Giá</span></div>
+      <div class="q-item q-hd" aria-hidden="true"><span></span><span>Món</span><span>Giá</span></div>
       {% for it in items %}
       <button type="button" class="q-item" role="listitem" data-id="{{ it.id }}" data-cat="{{ it.category_id }}" data-k="{{ keys[it.id] }}">
-        <span>{{ it.name }}</span><span>{{ it.price|vnd }}</span>
+        {% if it.image %}<img class="q-pic" src="/img/{{ it.image }}?w=96" srcset="/img/{{ it.image }}?w=96 1x, /img/{{ it.image }}?w=192 2x"
+             alt="" width="40" height="40" loading="lazy" decoding="async">
+        {% else %}<span class="q-pic q-pic-none" aria-hidden="true">{{ it.name[:1]|upper }}</span>{% endif %}
+        <span class="q-nm-i">{{ it.name }}</span><span class="q-pr">{{ it.price|vnd }}</span>
       </button>
       {% endfor %}
       <p class="q-none hint" hidden>Không có món khớp. Bấm Esc để xoá ô tìm.</p>
@@ -62,7 +65,7 @@
   }
   function applyArea() {
     root.querySelectorAll('.q-area').forEach(b => b.classList.toggle('on', b.dataset.area === area));
-    root.querySelectorAll('.q-tbl').forEach(b => b.hidden = !!area && b.dataset.area !== area);
+    root.querySelectorAll('.q-zone').forEach(z => z.hidden = !!area && z.dataset.area !== area);
   }
 
   search.addEventListener('input', filter);

@@ -21,7 +21,7 @@
 
   {% for a, tables in areas.items() %}
   {% set round = 'vườn' in a|lower or 'ngoài' in a|lower %}
-  {% set togo = 'mang về' in a|lower %}
+  {% set togo = 'mang' in a|lower %}
   <section class="zone" data-area="{{ a }}">
     <h2>{{ a }}</h2>
     <div class="floorplan">
@@ -31,12 +31,11 @@
          class="tbl {{ 'round' if round }} {{ 'togo' if togo }} {{ 'busy' if i }} {{ 'wait' if i and i.pending }} {{ 'late' if i and i.mins >= 90 }}">
         <span class="chairs"></span>
         <span class="top">
-          <span class="t-no">{% if togo %}{{ icon('bag', 22) }}{% endif %}{{ t.name if not togo else '' }}</span>
+          {% if togo %}<span class="t-bag">{{ icon('bag', 20) }}</span>{% endif %}
+          <span class="t-no">{{ t.name }}</span>
           {% if i %}
             <span class="t-sum">{{ i.total|vnd }}</span>
             <span class="t-meta">{{ i.qty }} món · {{ i.mins }}′</span>
-          {% elif togo %}
-            <span class="t-meta">Mang về</span>
           {% endif %}
         </span>
         {% if i and i.pending %}<span class="flag" title="Món chưa gửi pha chế">{{ i.pending }}</span>{% endif %}

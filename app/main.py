@@ -832,10 +832,14 @@ def delete_item_image(item_id: int, request: Request, s: Session = Depends(get_s
 
 
 @app.get("/img/{name}")
-def item_image(name: str):
+def item_image(name: str, w: int = 0):
     path = config.IMG_DIR / name
     if not (images.NAME_RX.match(name) or images.LOGO_RX.match(name)) or not path.exists():
         raise HTTPException(404)
+    if w:   # ảnh thu nhỏ cho danh sách (màn Quầy): vài KB thay vì ~100 KB
+        path = images.thumb_path(name, w)
+        if path is None:
+            raise HTTPException(404)
     # tên file đổi mỗi lần tải ảnh mới -> cho trình duyệt giữ lâu
     return FileResponse(path, media_type="image/png" if name.endswith(".png") else "image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
 

@@ -98,7 +98,7 @@ def create(kind: str = "manual") -> BackupInfo:
             z.write(snap, "cafe.db")
             if config.IMG_DIR.exists():
                 for f in sorted(config.IMG_DIR.rglob("*")):
-                    if f.is_file():
+                    if f.is_file() and "thumbs" not in f.relative_to(config.IMG_DIR).parts:   # ảnh thu nhỏ tự tạo lại được
                         z.write(f, f"images/{f.relative_to(config.IMG_DIR).as_posix()}", compress_type=zipfile.ZIP_STORED)
             z.writestr("manifest.json", json.dumps(meta, ensure_ascii=False, indent=2))
         part.rename(final)
