@@ -41,9 +41,32 @@ def save_item_image(item_id: int, data: bytes, old: str = "") -> str:
     return name
 
 
+THUMB_SIZES = (96, 192)            # 96: danh sách món màn Quầy; 192: cùng chỗ trên màn hình nét cao (2x)
+THUMB_DIR = IMG_DIR / "thumbs"
+
+
+def thumb_path(name: str, size: int):
+    """Ảnh thu nhỏ (JPEG ~3–8 KB) tạo một lần từ ảnh 800px rồi giữ trên đĩa. None nếu không có ảnh gốc."""
+    src = IMG_DIR / name
+    if size not in THUMB_SIZES or not NAME_RX.match(name) or not src.exists():
+        return None
+    dst = THUMB_DIR / f"{size}_{name}"
+    if not dst.exists():
+        THUMB_DIR.mkdir(parents=True, exist_ok=True)
+        with Image.open(src) as im:
+            im = im.convert("RGB")
+            im.thumbnail((size, size), Image.Resampling.LANCZOS)
+            tmp = dst.with_suffix(".part")
+            im.save(tmp, "JPEG", quality=78, optimize=True)
+            tmp.replace(dst)        # đổi tên một phát: hai yêu cầu cùng lúc không đọc phải file dở
+    return dst
+
+
 def delete_image(name: str) -> None:
     if name and (NAME_RX.match(name) or LOGO_RX.match(name)):
         (IMG_DIR / name).unlink(missing_ok=True)
+        for size in THUMB_SIZES:
+            (THUMB_DIR / f"{size}_{name}").unlink(missing_ok=True)
 
 
 def save_logo(data: bytes, old: str = "") -> str:

@@ -10,21 +10,28 @@
       {% for a in areas %}<button type="button" role="tab" class="q-area" data-area="{{ a }}">{{ a }}</button>{% endfor %}
     </div>
     <div class="q-grid">
-      {% for a, ts in areas.items() %}{% for t in ts %}
-      {% set i = info.get(t.id) %}
-      <button type="button" class="q-tbl {{ 'busy' if i }} {{ 'sel' if table and t.id == table.id }}" data-area="{{ a }}"
-              data-t="{{ t.id }}" aria-pressed="{{ 'true' if table and t.id == table.id else 'false' }}"
-              aria-label="Bàn {{ t.name }}{% if i %}, {{ i.total|vnd }} đồng{% endif %}">
-        <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
-          <path d="M9 9h18v20a5 5 0 0 1-5 5h-8a5 5 0 0 1-5-5z" fill="{{ '#F2B632' if i else 'none' }}" stroke="{{ '#8A5A2B' if i else '#9AA59F' }}" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M27 14h3.5a4 4 0 0 1 0 8H27" fill="none" stroke="{{ '#8A5A2B' if i else '#9AA59F' }}" stroke-width="2.2"/>
-          {% if i %}<path d="M9 13h18" stroke="#FFF7DF" stroke-width="3"/>{% endif %}
-        </svg>
-        <b>{{ t.name }}</b>
-        {% if i %}<small>{{ i.total|k }} · {{ i.mins }}′</small>{% endif %}
-        {% if i and i.pending and cfg.HOME_SCREEN != 'quay' %}<span class="q-dot" title="{{ i.pending }} món chưa in bếp">{{ i.pending }}</span>{% endif %}
-      </button>
-      {% endfor %}{% endfor %}
+      {% for a, ts in areas.items() %}
+      {% set round = 'vườn' in a|lower or 'ngoài' in a|lower %}
+      {% set togo = 'mang' in a|lower %}
+      <div class="q-zone" data-area="{{ a }}">
+        <h3>{{ a }}</h3>
+        <div class="q-plan">
+        {% for t in ts %}
+        {% set i = info.get(t.id) %}
+        <button type="button" class="q-tbl {{ 'round' if round }} {{ 'togo' if togo }} {{ 'busy' if i }} {{ 'sel' if table and t.id == table.id }}"
+                data-area="{{ a }}" data-t="{{ t.id }}" aria-pressed="{{ 'true' if table and t.id == table.id else 'false' }}"
+                aria-label="{{ a }}, {{ t.name }}{% if i %}, {{ i.total|vnd }} đồng{% endif %}">
+          <span class="q-top">
+            {% if togo %}{{ icon('bag', 16) }}{% endif %}
+            <b>{{ t.name }}</b>
+            {% if i %}<small>{{ i.total|k }} · {{ i.mins }}′</small>{% endif %}
+          </span>
+          {% if i and i.pending and cfg.HOME_SCREEN != 'quay' %}<span class="q-dot" title="{{ i.pending }} món chưa in bếp">{{ i.pending }}</span>{% endif %}
+        </button>
+        {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
       {% if not areas %}<p class="hint">Chưa có bàn. Vào Thực đơn → Thêm bàn.</p>{% endif %}
     </div>
   </section>
@@ -33,7 +40,7 @@
   <section class="q-bill" aria-label="Hoá đơn">
     {% if table %}
     <header class="q-bill-head">
-      <h2>Bàn: {{ table.name }}</h2>
+      <h2>{{ table.name }} <span class="q-bill-area">{{ table.area }}</span></h2>
       <p>{% if order and order.lines %}HĐ #{{ order.id }} · vào {{ order.created_at.strftime('%H:%M') }} · {{ order.created_at|mins }} phút{% else %}Bàn trống — chọn món ở giữa{% endif %}</p>
     </header>
 
@@ -56,7 +63,7 @@
       <div class="q-sum"><span>Tiền ăn uống ({{ qty }} món)</span><b>{{ subtotal|vnd }}<small>đ</small></b></div>
       {% if 'thanh_toan' in perms %}
       <button type="button" id="q-pay" class="btn pay q-paybtn" {% if not subtotal %}disabled{% endif %}
-              hx-get="/t/{{ table.id }}/pay" hx-target="#modal">{{ icon('wallet', 20) }} Tính tiền bàn {{ table.name }} <kbd>F9</kbd></button>
+              hx-get="/t/{{ table.id }}/pay" hx-target="#modal">{{ icon('wallet', 20) }} Tính tiền {{ table.name }} <kbd>F9</kbd></button>
       {% endif %}
       <div class="q-tools">
         <button type="button" id="q-send" class="btn quiet" {% if not pending %}disabled{% endif %}
