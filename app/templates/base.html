@@ -63,7 +63,7 @@
   {% block scripts %}{% endblock %}
   {% if me and not must_pin %}
   <div id="tour-cfg" data-seen="{{ me.tours }}" hidden></div>
-  <button type="button" id="tour-help" class="tour-help" hidden aria-label="Xem hướng dẫn màn này" title="Hướng dẫn">?</button>
+  <button type="button" id="tour-help" class="tour-help" hidden aria-label="Xem hướng dẫn màn này"><b>?</b><span>Hướng dẫn</span></button>
   <script>
   // Hướng dẫn từng bước. Mỗi màn khai báo một thẻ script type=application/json có data-tour="khoá", nội dung [{sel, title, text}].
   // Tự hiện 1 lần cho mỗi nhân viên (lưu ở User.tours qua POST /me/tour/khoá); nút "?" để xem lại.
