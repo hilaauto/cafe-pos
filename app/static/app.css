@@ -239,7 +239,8 @@ body.is-order .stage { padding: 0; }
 .bl-name em { display: block; font-style: normal; font-weight: 500; font-size: .9rem; color: var(--chili); }
 
 /* ---------- QUẢN TRỊ ---------- */
-.admin-grid { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: 18px; align-items: start; }
+.admin-grid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+.admin-grid > .panel { min-width: 0; }
 .panel { min-width: 0; background: var(--paper); border-radius: var(--r-m); padding: 20px; display: grid; gap: 14px; }
 .panel h2 small { font-weight: 400; color: var(--muted); font-size: .82rem; margin-left: 6px; }
 .panel h2:not(:first-child) { margin-top: 10px; }
@@ -251,10 +252,10 @@ body.is-order .stage { padding: 0; }
 .chip { display: inline-flex; align-items: baseline; gap: 6px; background: var(--ground); border-radius: 6px; padding: 5px 10px; font-weight: 600; }
 .chip small { font-weight: 400; color: var(--muted); }
 .menu-list { display: grid; gap: 6px; }
-.ml-head { display: grid; grid-template-columns: 64px 2.2fr 1fr 1.3fr 64px 76px; gap: 8px; align-items: center; }
+.ml-head { display: grid; grid-template-columns: 64px 2.2fr 1fr 1.3fr 64px 76px 44px; gap: 8px; align-items: center; }
 .ml-item { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #EEF1ED; }
 .ml-item.htmx-request { opacity: .5; }
-.ml-row { display: grid; grid-template-columns: 2.2fr 1fr 1.3fr 64px 76px; gap: 8px; align-items: center; }
+.ml-row { display: grid; grid-template-columns: 2.2fr 1fr 1.3fr 64px 76px 44px; gap: 8px; align-items: center; }
 .ml-names { display: grid; gap: 4px; min-width: 0; }
 .ml-names .ml-desc { min-height: 34px; font-size: .85rem; color: var(--muted); }
 .ml-item.off input, .ml-item.off select { color: var(--muted); }
@@ -763,3 +764,15 @@ kbd { font: 600 .72rem/1 ui-monospace, Consolas, monospace; padding: 2px 5px; bo
   .is-order .tour-help { bottom: 148px; }                    /* màn gọi món: trên thanh phiếu bàn */
 }
 @media (prefers-reduced-motion: reduce) { .tour-box { transition: none; } }
+
+/* ---------- Sửa / xoá nhóm món, bàn (trang Thực đơn) ---------- */
+.edit-list { display: grid; gap: 6px; margin: 6px 0 10px; }
+.edit-row { display: flex; gap: 6px; align-items: center; }
+.edit-row input { width: 0; min-width: 0; flex: 1 1 0; min-height: 40px; height: 40px; padding: 6px 10px; }
+.edit-row .er-area { flex: 1 1 0; }
+.edit-row .er-sort { flex: 0 0 44px; text-align: center; padding: 6px 4px; }
+.edit-row .btn.sm { padding: 0 10px; flex: 0 0 auto; }
+.inline input { min-width: 0; flex: 1 1 140px; }
+.edit-row .er-n { flex: 0 0 auto; font-size: .8rem; white-space: nowrap; }
+.edit-row .btn { min-height: 40px; }
+.ml-row .ml-del { padding: 0; min-width: 44px; }

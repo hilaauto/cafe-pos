@@ -29,7 +29,7 @@ PERMS: dict[str, tuple[str, str]] = {
     "thanh_toan": ("Thu tiền", "Mở hộp thanh toán, giảm giá, chốt tiền mặt/chuyển khoản"),
     "huy":        ("Huỷ & xoá món đã gửi", "Huỷ cả hoá đơn, bớt/xoá món đã gửi quầy pha chế"),
     "pha_che":    ("Quầy pha chế", "Xem món chờ pha, bấm Xong"),
-    "thuc_don":   ("Thực đơn & bàn", "Thêm/sửa món, giá, nhóm món, thêm bàn"),
+    "thuc_don":   ("Thực đơn & bàn", "Thêm/sửa món, giá, nhóm món, bàn (xoá cần quyền Quản trị)"),
     "doanh_thu":  ("Xem doanh thu", "Báo cáo ngày/tháng/quý/năm"),
     "xuat_excel": ("Xuất Excel", "Tải báo cáo doanh thu ra file Excel"),
     "nhan_vien":  ("Quản trị (nhân viên & cài đặt)", "Thêm nhân viên, đổi PIN, cấp/thu hồi quyền; logo, tên quán, ngân hàng, máy in; xem nhật ký"),
@@ -65,6 +65,7 @@ RULES: list[tuple[re.Pattern, str | None, str | None]] = [
     (re.compile(r"^/home$"), None, None),
     (re.compile(r"^/(t/|line/|$)"), None, "ban"),
     (re.compile(r"^/bar"), None, "pha_che"),
+    (re.compile(r"^/menu/(item|category|table)/\d+/delete$"), None, "nhan_vien"),  # xoá: chỉ Quản trị
     (re.compile(r"^/menu"), None, "thuc_don"),
     (re.compile(r"^/report/export"), None, "xuat_excel"),
     (re.compile(r"^/report"), None, "doanh_thu"),

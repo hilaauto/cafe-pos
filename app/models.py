@@ -22,6 +22,7 @@ class Item(SQLModel, table=True):
     active: bool = True
     image: str = ""        # tên file trong data/images
     description: str = ""  # mô tả ngắn hiện trên thực đơn cho khách
+    deleted: bool = False  # đã xoá nhưng còn trong hoá đơn cũ -> ẩn khỏi mọi danh sách
     sort: int = 0
     category: Optional[Category] = Relationship(back_populates="items")
 
@@ -31,6 +32,7 @@ class DiningTable(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     area: str = "Trong nhà"
+    deleted: bool = False  # đã xoá nhưng còn hoá đơn cũ -> ẩn, giữ tên cho báo cáo
     sort: int = 0
 
 

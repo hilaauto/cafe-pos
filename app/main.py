@@ -133,6 +133,12 @@ def me(request: Request) -> User:
     return request.state.user
 
 
+def _tables(s: Session) -> list[DiningTable]:
+    """Bàn đang dùng (bỏ bàn đã xoá), theo thứ tự hiển thị."""
+    return s.exec(select(DiningTable).where(DiningTable.deleted == False)  # noqa: E712
+                  .order_by(DiningTable.sort, DiningTable.id)).all()
+
+
 def get_open_order(s: Session, table_id: int, create: bool = False, by: User | None = None) -> Order | None:
     o = s.exec(select(Order).where(Order.table_id == table_id, Order.status == "open")).first()
     if o is None and create:
@@ -171,7 +177,7 @@ def order_panel(request: Request, s: Session, table_id: int) -> HTMLResponse:
         return quay_live(request, s, table_id)
     table = s.get(DiningTable, table_id)
     o = get_open_order(s, table_id)
-    tables = s.exec(select(DiningTable).order_by(DiningTable.sort, DiningTable.id)).all()
+    tables = _tables(s)
     return render(request, "partials/order_panel.html", table=table, order=o,
                   subtotal=subtotal(o), tables=tables)
 
@@ -181,7 +187,7 @@ def order_panel(request: Request, s: Session, table_id: int) -> HTMLResponse:
 def tables_page(request: Request, area: str = "", map: int = 0, s: Session = Depends(get_session)):
     if S.HOME_SCREEN == "quay" and not map and "thanh_toan" in me(request).perm_set:
         return RedirectResponse("/quay", status_code=303)
-    tables = s.exec(select(DiningTable).order_by(DiningTable.sort, DiningTable.id)).all()
+    tables = _tables(s)
     opens = {o.table_id: o for o in s.exec(select(Order).where(Order.status == "open")).all()}
     now = datetime.now()
     info = {}
@@ -223,7 +229,7 @@ def _busy_info(s: Session) -> dict[int, dict]:
 
 def quay_live(request: Request, s: Session, table_id: int | None) -> HTMLResponse:
     """Phần thay đổi của màn hình Quầy: sơ đồ bàn (bên trái) + hoá đơn bàn đang chọn (bên phải)."""
-    tables = s.exec(select(DiningTable).order_by(DiningTable.sort, DiningTable.id)).all()
+    tables = _tables(s)
     table = s.get(DiningTable, table_id) if table_id else None
     table = table or (tables[0] if tables else None)
     o = get_open_order(s, table.id) if table else None
@@ -274,7 +280,7 @@ def order_page(table_id: int, request: Request, s: Session = Depends(get_session
     cats = s.exec(select(Category).order_by(Category.sort, Category.id)).all()
     items = s.exec(select(Item).where(Item.active == True).order_by(Item.category_id, Item.sort, Item.name)).all()  # noqa: E712
     o = get_open_order(s, table_id)
-    tables = s.exec(select(DiningTable).order_by(DiningTable.sort, DiningTable.id)).all()
+    tables = _tables(s)
     cat_idx = {c.id: i % 6 for i, c in enumerate(cats)}
     return render(request, "order.html", table=table, cats=cats, items=items, cat_idx=cat_idx,
                   any_img=any(it.image for it in items),
@@ -351,6 +357,9 @@ def send_to_bar(table_id: int, request: Request, s: Session = Depends(get_sessio
 def move_table(table_id: int, request: Request, to: int = Form(...), s: Session = Depends(get_session)):
     """Chuyển bàn; nếu bàn đích đang có khách thì gộp hoá đơn."""
     src = get_open_order(s, table_id)
+    dst_table = s.get(DiningTable, to)
+    if not dst_table or dst_table.deleted:
+        return _toast("Bàn chuyển tới không còn dùng.")
     if src and to != table_id:
         dst = get_open_order(s, to)
         a, b = s.get(DiningTable, table_id).name, s.get(DiningTable, to).name
@@ -738,9 +747,10 @@ def tours_reset(request: Request, s: Session = Depends(get_session)):
 @app.get("/menu", response_class=HTMLResponse)
 def menu_page(request: Request, s: Session = Depends(get_session)):
     cats = s.exec(select(Category).order_by(Category.sort, Category.id)).all()
-    items = s.exec(select(Item).order_by(Item.category_id, Item.sort, Item.name)).all()
-    tables = s.exec(select(DiningTable).order_by(DiningTable.sort, DiningTable.id)).all()
-    return render(request, "menu.html", cats=cats, items=items, tables=tables)
+    items = s.exec(select(Item).where(Item.deleted == False).order_by(Item.category_id, Item.sort, Item.name)).all()  # noqa: E712
+    tables = _tables(s)
+    counts = {c.id: sum(1 for it in items if it.category_id == c.id) for c in cats}
+    return render(request, "menu.html", cats=cats, items=items, tables=tables, counts=counts)
 
 
 @app.post("/menu/category")
@@ -904,6 +914,109 @@ def add_table(request: Request, name: str = Form(...), area: str = Form("Trong n
     s.commit()
     audit.record(request, "table_create", f"Bàn {name.strip()}", area.strip())
     return RedirectResponse("/menu", status_code=303)
+
+
+def _menu_back(ok: str = "", err: str = "") -> RedirectResponse:
+    q = ("?ok=" + quote(ok)) if ok else ("?err=" + quote(err)) if err else ""
+    return RedirectResponse("/menu" + q + "#ds-ban-nhom", status_code=303)
+
+
+def _sort_val(v: str, default: int) -> int:
+    v = (v or "").strip()
+    return int(v) if v.lstrip("-").isdigit() else default
+
+
+@app.post("/menu/category/{cat_id}")
+def edit_category(cat_id: int, request: Request, name: str = Form(""), sort: str = Form(""),
+                  s: Session = Depends(get_session)):
+    c = s.get(Category, cat_id)
+    if not c:
+        raise HTTPException(404)
+    name = name.strip()
+    if not name:
+        return _menu_back(err="Tên nhóm không được để trống.")
+    old = c.name
+    c.name, c.sort = name, _sort_val(sort, c.sort)
+    s.commit()
+    audit.record(request, "category_update", name, f"tên cũ: {old}" if old != name else f"thứ tự {c.sort}")
+    return _menu_back(ok=f"Đã lưu nhóm {name}.")
+
+
+@app.post("/menu/category/{cat_id}/delete")
+def delete_category(cat_id: int, request: Request, s: Session = Depends(get_session)):
+    c = s.get(Category, cat_id)
+    if not c:
+        raise HTTPException(404)
+    live = s.exec(select(Item).where(Item.category_id == cat_id, Item.deleted == False)).all()  # noqa: E712
+    if live:
+        return _menu_back(err=f"Nhóm {c.name} còn {len(live)} món. Chuyển các món sang nhóm khác (hoặc xoá món) rồi mới xoá nhóm.")
+    for it in s.exec(select(Item).where(Item.category_id == cat_id)).all():   # món đã xoá: bỏ liên kết nhóm
+        it.category_id = None
+    name = c.name
+    s.delete(c)
+    s.commit()
+    audit.record(request, "category_delete", name)
+    return _menu_back(ok=f"Đã xoá nhóm {name}.")
+
+
+@app.post("/menu/table/{table_id}")
+def edit_table(table_id: int, request: Request, name: str = Form(""), area: str = Form(""), sort: str = Form(""),
+               s: Session = Depends(get_session)):
+    t = s.get(DiningTable, table_id)
+    if not t or t.deleted:
+        raise HTTPException(404)
+    name, area = name.strip(), area.strip() or t.area
+    if not name:
+        return _menu_back(err="Tên bàn không được để trống.")
+    before = f"{t.name} · {t.area}"
+    t.name, t.area, t.sort = name, area, _sort_val(sort, t.sort)
+    s.commit()
+    audit.record(request, "table_update", f"Bàn {name}", f"trước: {before}; khu {area}; thứ tự {t.sort}")
+    events.publish("bar")
+    return _menu_back(ok=f"Đã lưu bàn {name}.")
+
+
+@app.post("/menu/table/{table_id}/delete")
+def delete_table(table_id: int, request: Request, s: Session = Depends(get_session)):
+    t = s.get(DiningTable, table_id)
+    if not t or t.deleted:
+        raise HTTPException(404)
+    if get_open_order(s, table_id):
+        return _menu_back(err=f"Bàn {t.name} đang có khách. Thanh toán hoặc chuyển bàn trước rồi mới xoá.")
+    used = s.exec(select(Order.id).where(Order.table_id == table_id)).first() is not None
+    name = t.name
+    if used:      # còn hoá đơn cũ: ẩn bàn, giữ tên cho báo cáo
+        t.deleted = True
+    else:
+        s.delete(t)
+    s.commit()
+    audit.record(request, "table_delete", f"Bàn {name}", "ẩn (còn hoá đơn cũ)" if used else "xoá hẳn")
+    events.publish("bar")
+    return _menu_back(ok=f"Đã xoá bàn {name}.")
+
+
+@app.post("/menu/item/{item_id}/delete")
+def delete_item(item_id: int, request: Request, s: Session = Depends(get_session)):
+    it = s.get(Item, item_id)
+    if not it or it.deleted:
+        raise HTTPException(404)
+    in_open = s.exec(select(OrderLine.id).join(Order).where(OrderLine.item_id == item_id, Order.status == "open")).first()
+    if in_open is not None:
+        return _toast(f"{it.name} đang có trong hoá đơn chưa thanh toán. Thu tiền xong rồi mới xoá.")
+    used = s.exec(select(OrderLine.id).where(OrderLine.item_id == item_id)).first() is not None
+    name, img = it.name, it.image
+    if used:      # đã bán: ẩn hẳn, hoá đơn/báo cáo cũ vẫn giữ tên và giá đã chụp
+        it.deleted, it.active = True, False
+    else:
+        s.delete(it)
+    s.commit()
+    if img:
+        images.delete_image(img)
+        if used:
+            it.image = ""
+            s.commit()
+    audit.record(request, "item_delete", name, "ẩn (đã có trong hoá đơn)" if used else "xoá hẳn")
+    return HTMLResponse("")   # HTMX: xoá dòng khỏi danh sách
 
 
 @app.get("/report", response_class=HTMLResponse)
