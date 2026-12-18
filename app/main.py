@@ -709,6 +709,32 @@ def change_my_pin(request: Request, old: str = Form(...), new: str = Form(...), 
     return resp
 
 
+# ---------- Hướng dẫn từng bước (tour) ----------
+TOURS = ("quay", "order", "pay")   # khớp data-tour trong quay.html, order.html, partials/pay_dialog.html
+
+
+@app.post("/me/tour/{key}")
+def tour_seen(key: str, request: Request, s: Session = Depends(get_session)):
+    """Đánh dấu nhân viên đã xem (hoặc bỏ qua) một hướng dẫn: lần sau không tự hiện nữa."""
+    if key not in TOURS:
+        return Response(status_code=404)
+    u = s.get(User, me(request).id)
+    seen = {k for k in u.tours.split(",") if k}
+    if key not in seen:
+        u.tours = ",".join(sorted(seen | {key}))
+        s.commit()
+    return Response(status_code=204)
+
+
+@app.post("/me/tours/reset")
+def tours_reset(request: Request, s: Session = Depends(get_session)):
+    """Xem lại tất cả hướng dẫn từ đầu (nút ở trang Tài khoản)."""
+    u = s.get(User, me(request).id)
+    u.tours = ""
+    s.commit()
+    return RedirectResponse("/me?ok=tour", status_code=303)
+
+
 @app.get("/menu", response_class=HTMLResponse)
 def menu_page(request: Request, s: Session = Depends(get_session)):
     cats = s.exec(select(Category).order_by(Category.sort, Category.id)).all()

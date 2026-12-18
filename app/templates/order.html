@@ -32,6 +32,50 @@
 
   {% include "partials/order_panel.html" %}
 </div>
+<script type="application/json" data-tour="order">
+[
+ {
+  "sel": ".cats",
+  "title": "Nhóm món",
+  "text": "Chọn nhóm để lọc món: Cà phê, Trà sữa, Sinh tố…"
+ },
+ {
+  "sel": ".find",
+  "title": "Tìm món",
+  "text": "Gõ tên món, không dấu cũng được."
+ },
+ {
+  "sel": ".dish-grid .dish",
+  "title": "Thêm món",
+  "text": "Chạm vào món để thêm vào bàn. Chạm nhiều lần để tăng số lượng."
+ },
+ {
+  "sel": ".tk-lines .tl-qty",
+  "title": "Sửa số lượng",
+  "text": "Bấm – / + để bớt hoặc thêm. Món đã gửi pha chế thì cần quyền huỷ món mới bớt được."
+ },
+ {
+  "sel": ".tk-lines .tl-note",
+  "title": "Ghi chú cho pha chế",
+  "text": "Ghi \"ít đá, ít ngọt…\" vào đây trước khi gửi."
+ },
+ {
+  "sel": ".tk-actions .send, .tk-peek .pk-btn.send",
+  "title": "Gửi pha chế",
+  "text": "Gọi xong bấm Gửi pha chế. Món chuyển sang màn pha chế, pha xong sẽ hiện nhãn \"đã ra\"."
+ },
+ {
+  "sel": ".tk-actions .pay, .tk-peek .pk-btn.pay",
+  "title": "Thanh toán",
+  "text": "Khách về thì bấm Thanh toán để mở hộp tính tiền."
+ },
+ {
+  "sel": ".tk-head .move",
+  "title": "Chuyển / gộp bàn",
+  "text": "Khách đổi chỗ thì chọn bàn mới ở đây, hoá đơn chuyển theo."
+ }
+]
+</script>
 {% endblock %}
 {% block scripts %}
 <script>

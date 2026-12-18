@@ -61,6 +61,118 @@
   </div>
   <div id="modal"></div>
   {% block scripts %}{% endblock %}
+  {% if me and not must_pin %}
+  <div id="tour-cfg" data-seen="{{ me.tours }}" hidden></div>
+  <button type="button" id="tour-help" class="tour-help" hidden aria-label="Xem hướng dẫn màn này" title="Hướng dẫn">?</button>
+  <script>
+  // Hướng dẫn từng bước. Mỗi màn khai báo một thẻ script type=application/json có data-tour="khoá", nội dung [{sel, title, text}].
+  // Tự hiện 1 lần cho mỗi nhân viên (lưu ở User.tours qua POST /me/tour/khoá); nút "?" để xem lại.
+  window.Tour || (window.Tour = (() => {
+    const seen = new Set();
+    let cur = null;   // {key, steps, i, box, tip}
+    const fixedUp = el => { for (let e = el; e; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; };
+    function vis(el) {   // có trên màn và người dùng thấy được (bỏ phần trong khung cố định đang trượt ra ngoài, vd phiếu bàn đóng trên điện thoại)
+      if (!el || !el.isConnected || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      return !fixedUp(el) || (r.bottom > 0 && r.top < innerHeight - 4 && r.right > 0 && r.left < innerWidth);
+    }
+    const pick = sel => [...document.querySelectorAll(sel)].find(vis);
+    function syncSeen() {
+      const c = document.getElementById('tour-cfg');
+      if (c) c.dataset.seen.split(',').filter(Boolean).forEach(k => seen.add(k));
+    }
+    function defs() {   // hộp thanh toán (đang mở) được ưu tiên trước màn bên dưới
+      const all = [...document.querySelectorAll('script[data-tour]')];
+      return all.sort((a, b) => !!b.closest('#modal') - !!a.closest('#modal'));
+    }
+    function end(mark) {
+      if (!cur) return;
+      cur.box.remove(); cur.tip.remove();
+      if (mark && !seen.has(cur.key)) { seen.add(cur.key); fetch('/me/tour/' + cur.key, { method: 'POST', credentials: 'same-origin' }).catch(() => {}); }
+      document.removeEventListener('keydown', onKey, true);
+      cur = null;
+    }
+    function onKey(e) {
+      if (!cur) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(true); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur.i + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur.i - 1); }
+    }
+    function place() {
+      if (!cur) return;
+      const el = pick(cur.steps[cur.i].sel);
+      if (!el) return go(cur.i + 1);
+      const r = el.getBoundingClientRect(), pad = 6;
+      Object.assign(cur.box.style, { top: (r.top - pad) + 'px', left: (r.left - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+      const t = cur.tip, tw = t.offsetWidth, th = t.offsetHeight, vw = innerWidth, vh = innerHeight;
+      let top = r.bottom + 12;
+      if (top + th > vh - 8) top = r.top - th - 12;
+      if (top < 8) top = Math.max(8, Math.min(vh - th - 8, r.top + 12));
+      const left = Math.max(8, Math.min(vw - tw - 8, r.left));
+      Object.assign(t.style, { top: top + 'px', left: left + 'px' });
+    }
+    function go(i) {
+      if (!cur) return;
+      const steps = cur.steps;
+      while (i < steps.length && !pick(steps[i].sel)) i++;   // bỏ bước không có trên màn này (thiếu quyền, chưa bật QR…)
+      if (i >= steps.length) return end(true);
+      if (i < 0) i = 0;
+      cur.i = i;
+      const n = steps.filter(s => pick(s.sel)).length, k = steps.slice(0, i + 1).filter(s => pick(s.sel)).length;
+      const st = steps[i], t = cur.tip;
+      t.querySelector('.tour-n').textContent = `Bước ${k}/${n}`;
+      t.querySelector('.tour-t').textContent = st.title;
+      t.querySelector('.tour-x').textContent = st.text;
+      t.querySelector('.tour-next').textContent = k === n ? 'Xong' : 'Tiếp ›';
+      t.querySelector('.tour-prev').hidden = k === 1;
+      pick(st.sel).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      requestAnimationFrame(place);
+      t.querySelector('.tour-next').focus({ preventScroll: true });
+    }
+    function start(key, steps) {
+      end(false);
+      if (!steps.some(s => pick(s.sel))) return false;
+      const box = document.createElement('div'); box.className = 'tour-box';
+      const tip = document.createElement('div'); tip.className = 'tour-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-live', 'polite');
+      tip.innerHTML = '<p class="tour-n"></p><h3 class="tour-t"></h3><p class="tour-x"></p><div class="tour-act">'
+        + '<button type="button" class="btn quiet sm tour-skip">Bỏ qua</button><span></span>'
+        + '<button type="button" class="btn quiet sm tour-prev">‹ Lùi</button><button type="button" class="btn pay sm tour-next"></button></div>';
+      document.body.append(box, tip);
+      tip.querySelector('.tour-skip').onclick = () => end(true);
+      tip.querySelector('.tour-prev').onclick = () => { let j = cur.i - 1; while (j > 0 && !pick(cur.steps[j].sel)) j--; go(j); };
+      tip.querySelector('.tour-next').onclick = () => go(cur.i + 1);
+      document.addEventListener('keydown', onKey, true);
+      cur = { key, steps, i: 0, box, tip };
+      go(0);
+      return true;
+    }
+    function scan(auto) {
+      syncSeen();
+      const ds = defs(), help = document.getElementById('tour-help');
+      if (help) help.hidden = !ds.length;
+      if (cur && !cur.box.isConnected) cur = null;
+      if (cur) { if (!pick(cur.steps[cur.i].sel)) go(cur.i); else place(); return; }
+      if (!auto) return;
+      for (const d of ds) {
+        if (seen.has(d.dataset.tour)) continue;
+        try { if (start(d.dataset.tour, JSON.parse(d.textContent))) return; } catch (e) { console.warn('tour', e); }
+      }
+    }
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#tour-help')) return;
+      const d = defs()[0];
+      if (d) start(d.dataset.tour, JSON.parse(d.textContent));
+    });
+    addEventListener('resize', () => place());
+    addEventListener('scroll', () => place(), true);
+    document.addEventListener('htmx:afterSettle', () => setTimeout(() => scan(true), 60));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(() => scan(true), 300));
+    else setTimeout(() => scan(true), 300);
+    return { start, end, scan };
+  })());
+  </script>
+  {% endif %}
   <script>
   // App trên màn hình chính (PWA): cần HTTPS; mở bằng http://IP trong quán thì bỏ qua
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -22,7 +22,7 @@ def _sqlite_pragmas(dbapi_conn, _):
 # Migration tối giản: thêm cột mới vào bảng đã có (create_all không tự làm việc này).
 # Chỉ THÊM cột, không bao giờ xoá/sửa -> an toàn cho DB đang chạy thật.
 _ADD_COLUMNS = {
-    "app_user": [("pw_hash", "VARCHAR NOT NULL DEFAULT ''")],
+    "app_user": [("pw_hash", "VARCHAR NOT NULL DEFAULT ''"), ("tours", "VARCHAR NOT NULL DEFAULT ''")],
     "item": [("image", "VARCHAR NOT NULL DEFAULT ''"), ("description", "VARCHAR NOT NULL DEFAULT ''")],
     "order": [
         ("created_by", "INTEGER"), ("created_by_name", "VARCHAR NOT NULL DEFAULT ''"),

@@ -55,6 +55,40 @@
     </form>
   </div>
 </div>
+<script type="application/json" data-tour="pay">
+[
+ {
+  "sel": ".pay-form input[name=discount]",
+  "title": "Giảm giá",
+  "text": "Ghi số tiền giảm, không ghi %. Vượt mức chủ quán cho phép thì app sẽ chặn."
+ },
+ {
+  "sel": "#given",
+  "title": "Khách đưa tiền mặt",
+  "text": "Gõ số tiền khách đưa, hoặc bấm nút nhanh Vừa đủ / 200k / 500k bên dưới."
+ },
+ {
+  "sel": ".change",
+  "title": "Tiền thối",
+  "text": "App tự tính tiền thối lại cho khách."
+ },
+ {
+  "sel": "details.qr",
+  "title": "Chuyển khoản",
+  "text": "Bấm để hiện mã QR có sẵn số tiền và số hoá đơn. Khách quét bằng app ngân hàng là xong."
+ },
+ {
+  "sel": ".print-row",
+  "title": "In hoá đơn",
+  "text": "Tick ô này nếu khách cần hoá đơn giấy."
+ },
+ {
+  "sel": ".pay-actions",
+  "title": "Chốt tiền",
+  "text": "Bấm Thu tiền mặt, hoặc Đã chuyển khoản sau khi thấy tiền về. Bàn tự trống sau khi thu."
+ }
+]
+</script>
 <script>
 (function () {
   const form = document.querySelector('.pay-form'), total = +form.dataset.total;

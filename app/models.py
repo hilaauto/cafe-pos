@@ -81,6 +81,7 @@ class User(SQLModel, table=True):
     username: str = Field(index=True, unique=True)
     pin_hash: str
     pw_hash: str = ""   # mật khẩu đăng nhập từ xa (qua Internet); rỗng = không được đăng nhập từ xa
+    tours: str = ""     # các hướng dẫn từng bước đã xem, cách nhau dấu phẩy (quay,order,pay)
     role: str = "custom"
     perms: str = ""
     active: bool = True
