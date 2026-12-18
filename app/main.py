@@ -18,7 +18,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from . import audit, auth, backup, config, dashboard, pwa, remote_backup, events, images, logsetup, printing, receipt, reports
-from .settings import BANKS, CHECKBOXES, FIELDS, HOME_SCREENS, PRINT_MODES, S
+from .settings import BANKS, CHECKBOXES, FIELDS, HOME_SCREENS, PRINT_MODES, THEMES, S
 from .db import get_session, init_db
 from .models import Category, DiningTable, Item, Order, OrderLine, User
 
@@ -104,6 +104,7 @@ async def friendly_validation_error(request: Request, exc: RequestValidationErro
 templates = Jinja2Templates(directory=config.BASE_DIR / "templates")
 templates.env.filters["vnd"] = lambda n: f"{int(n or 0):,}".replace(",", ".")
 templates.env.globals["cfg"] = S  # cài đặt quán (DB) + fallback config
+templates.env.globals["THEMES"] = THEMES
 templates.env.filters["k"] = lambda n: (f"{int(n) // 1000}k" if int(n or 0) % 1000 == 0 else f"{int(n or 0):,}đ".replace(",", "."))
 
 
@@ -870,7 +871,7 @@ def delete_item_image(item_id: int, request: Request, s: Session = Depends(get_s
 @app.get("/img/{name}")
 def item_image(name: str, w: int = 0):
     path = config.IMG_DIR / name
-    if not (images.NAME_RX.match(name) or images.LOGO_RX.match(name)) or not path.exists():
+    if not (images.NAME_RX.match(name) or images.LOGO_RX.match(name) or images.BG_RX.match(name)) or not path.exists():
         raise HTTPException(404)
     if w:   # ảnh thu nhỏ cho danh sách (màn Quầy): vài KB thay vì ~100 KB
         path = images.thumb_path(name, w)
@@ -1145,14 +1146,14 @@ async def user_save(request: Request, s: Session = Depends(get_session)):
 @app.get("/settings", response_class=HTMLResponse)
 def settings_page(request: Request, first: int = 0, msg: str = "", err: str = ""):
     return render(request, "settings.html", FIELDS=FIELDS, BANKS=BANKS, PRINT_MODES=PRINT_MODES,
-                  HOME_SCREENS=HOME_SCREENS, first=first,
+                  HOME_SCREENS=HOME_SCREENS, THEMES=THEMES, first=first,
                   msg=msg, err=err, printer_status=printing.STATUS, preview_v=secrets.token_hex(3))
 
 
 @app.post("/settings")
 async def settings_save(request: Request, s: Session = Depends(get_session)):
     f = await request.form()
-    values = {k: str(f.get(k, "")) for k in FIELDS if k not in ("LOGO", "SETUP_DONE") and k in f}
+    values = {k: str(f.get(k, "")) for k in FIELDS if k not in ("LOGO", "BG_IMAGE", "SETUP_DONE") and k in f}
     if "PRINT_MODE" in f:  # form có phần máy in -> checkbox không tick = tắt
         for k in CHECKBOXES:
             values[k] = "1" if f.get(k) else ""
@@ -1178,10 +1179,18 @@ async def settings_save(request: Request, s: Session = Depends(get_session)):
             values["LOGO"] = images.save_logo(await logo.read(), old=S.LOGO)
         except images.ImageError as e:
             return RedirectResponse("/settings?err=" + quote(str(e)), status_code=303)
+    if "THEME" in values and values["THEME"] not in THEMES:
+        values["THEME"] = "xanh"
+    bg = f.get("bg_image")
+    if bg is not None and getattr(bg, "filename", ""):
+        try:
+            values["BG_IMAGE"] = images.save_background(await bg.read(), old=S.BG_IMAGE)
+        except images.ImageError as e:
+            return RedirectResponse("/settings?err=" + quote(str(e)), status_code=303)
     first = not S.SETUP_DONE
     values["SETUP_DONE"] = "1"
     changed = [FIELDS[k][0] or k for k, v in values.items()
-               if k != "SETUP_DONE" and (v or "").strip() != str(getattr(S, k) if k != "LOGO" else S.LOGO)]
+               if k != "SETUP_DONE" and (v or "").strip() != str(getattr(S, k))]
     S.save(s, values)
     printing.STATUS.update(err="", err_at=None)  # đổi cài đặt -> bỏ thông báo lỗi in cũ
     if first or changed:
@@ -1197,6 +1206,14 @@ def settings_logo_delete(s: Session = Depends(get_session)):
     images.delete_image(S.LOGO)
     S.save(s, {"LOGO": ""})
     return RedirectResponse("/settings?msg=" + quote("Đã xoá logo."), status_code=303)
+
+
+@app.post("/settings/bg/delete")
+def settings_bg_delete(request: Request, s: Session = Depends(get_session)):
+    images.delete_image(S.BG_IMAGE)
+    S.save(s, {"BG_IMAGE": ""})
+    audit.record(request, "settings_save", "Cài đặt quán", "Xoá ảnh nền")
+    return RedirectResponse("/settings?msg=" + quote("Đã xoá ảnh nền.") + "#giao-dien", status_code=303)
 
 
 @app.post("/settings/test-print")

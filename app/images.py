@@ -12,6 +12,7 @@ MAX_UPLOAD = 15 * 1024 * 1024
 SIZE = 800
 NAME_RX = re.compile(r"^item\d+_[0-9a-f]{8}\.jpg$")
 LOGO_RX = re.compile(r"^logo_[0-9a-f]{8}\.png$")
+BG_RX = re.compile(r"^bg_[0-9a-f]{8}\.jpg$")
 
 
 class ImageError(ValueError):
@@ -63,7 +64,7 @@ def thumb_path(name: str, size: int):
 
 
 def delete_image(name: str) -> None:
-    if name and (NAME_RX.match(name) or LOGO_RX.match(name)):
+    if name and (NAME_RX.match(name) or LOGO_RX.match(name) or BG_RX.match(name)):
         (IMG_DIR / name).unlink(missing_ok=True)
         for size in THUMB_SIZES:
             (THUMB_DIR / f"{size}_{name}").unlink(missing_ok=True)
@@ -86,5 +87,24 @@ def save_logo(data: bytes, old: str = "") -> str:
     canvas.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2), im)
     name = f"logo_{secrets.token_hex(4)}.png"
     canvas.save(IMG_DIR / name, "PNG", optimize=True)
+    delete_image(old)
+    return name
+
+
+def save_background(data: bytes, old: str = "") -> str:
+    """Ảnh nền màn đăng nhập / thực đơn khách: cạnh dài tối đa 1600px, JPEG ~78% (vài trăm KB) để tải nhanh."""
+    if not data:
+        raise ImageError("Chưa chọn ảnh.")
+    if len(data) > MAX_UPLOAD:
+        raise ImageError("Ảnh lớn quá 15 MB.")
+    try:
+        im = Image.open(BytesIO(data))
+        im.load()
+    except (UnidentifiedImageError, OSError):
+        raise ImageError("File không phải ảnh (dùng PNG, JPG hoặc WEBP).")
+    im = ImageOps.exif_transpose(im).convert("RGB")
+    im.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    name = f"bg_{secrets.token_hex(4)}.jpg"
+    im.save(IMG_DIR / name, "JPEG", quality=78, optimize=True, progressive=True)
     delete_image(old)
     return name

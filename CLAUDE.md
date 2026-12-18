@@ -46,7 +46,7 @@ Chủ dự án là kỹ sư IT: trả lời bằng tiếng Việt, đi thẳng v
 python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
 ```
-Tự động: `pip install -r requirements-dev.txt && pytest -q` (60 test, dùng DB tạm). Thủ công, sau mỗi thay đổi giao diện: chạy lại luồng bàn → thêm món → gửi pha chế → /bar "Xong" → thanh toán → /report.
+Tự động: `pip install -r requirements-dev.txt && pytest -q` (64 test, dùng DB tạm). Thủ công, sau mỗi thay đổi giao diện: chạy lại luồng bàn → thêm món → gửi pha chế → /bar "Xong" → thanh toán → /report.
 
 ## Backlog (giai đoạn 2, làm theo thứ tự)
 1. Sửa hoá đơn đã thu (đổi hình thức TT, hoàn tiền) — quyền riêng + nhật ký ai sửa gì
@@ -65,6 +65,7 @@ Tự động: `pip install -r requirements-dev.txt && pytest -q` (60 test, dùng
 - v5.3: màn Quầy vẽ bàn thu nhỏ chia theo khu (`.q-zone`/`.q-plan`/`.q-tbl` + `.q-top`), tiêu đề hoá đơn kèm tên khu; danh sách món có ảnh thu nhỏ `/img/<tên>?w=96|192` (`images.thumb_path`, lưu `data/images/thumbs/`, không đưa vào sao lưu, xoá kèm ảnh gốc). Khu có chữ "mang" (Mang về/Mang đi) vẽ ô nét đứt, vẫn hiện tên bàn.
 - v5.4: hướng dẫn từng bước (tour) ở 3 màn: Quầy (`quay`), gọi món tại bàn (`order`), hộp tính tiền (`pay`). Bước khai báo bằng `<script type="application/json" data-tour="khoá">` ngay trong template; bộ chạy viết inline trong `base.html` (`window.Tour`, không thư viện). Tự hiện 1 lần/nhân viên, lưu `User.tours` qua `POST /me/tour/{khoá}` (khoá phải có trong `TOURS` ở main.py); nút "? Hướng dẫn" góc trái dưới (điện thoại: nút tròn "?" góc phải, trên thanh menu) để xem lại; trang Tài khoản có "Xem lại hướng dẫn từ đầu" (`POST /me/tours/reset`). Bước nào không thấy trên màn (thiếu quyền, chưa bật QR/máy in, phiếu bàn đang đóng trên điện thoại) thì tự bỏ qua. **Đổi giao diện 3 màn này thì sửa luôn selector trong data-tour.** Không viết chữ `</script>` trong JS inline (có test chặn).
 - v5.5: trang Thực đơn sửa được nhóm món (tên, thứ tự) và bàn (tên, khu, thứ tự); **xoá** nhóm/bàn/món chỉ cho quyền Quản trị (`RULES`: `^/menu/(item|category|table)/\d+/delete$` → `nhan_vien`). Nhóm còn món không xoá được. Bàn đang có khách, món đang trong hoá đơn mở không xoá được. Bàn/món đã có hoá đơn cũ thì chỉ ẩn (`deleted=True`), hoá đơn và báo cáo cũ giữ nguyên tên; chưa từng dùng thì xoá hẳn. Danh sách bàn lấy qua `_tables(s)` (bỏ bàn đã xoá). Audit: `category_update/delete`, `table_update/delete`, `item_delete`.
+- v5.6: Cài đặt → Giao diện: 5 bộ màu (`settings.THEMES`: xanh, nau, hong, bien, toi) áp qua `<html data-theme>` + biến CSS trong `app.css` (`[data-theme=...]`). **Màu mới viết bằng biến** (`--paper`, `--paper-2`, `--line`, `--ink`, `--muted`, `--enamel(-2)`, `--rail`, `--rail-ink`, `--rail-muted`, `--chair`), không viết mã màu cứng; vàng/đỏ (có khách, trễ, huỷ) giữ nguyên mọi bộ màu. Ảnh nền `BG_IMAGE` (`images.save_background`: cạnh dài 1600px, JPEG 78%, tên `bg_xxxxxxxx.jpg`) chỉ hiện ở màn đăng nhập (`body.has-bg` khi chưa đăng nhập) và đầu thực đơn khách; màn bán hàng giữ nền trơn.
 - Đã biết, chưa làm: `main.py` chưa tách; forced-change chỉ bắt các PIN yếu trong danh sách `WEAK_PINS` (PIN kiểu 5555 chỉ bị chặn lúc đặt).
 
 ## Test giao diện
