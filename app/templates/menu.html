@@ -11,6 +11,7 @@
 </header>
 
 {% if request.query_params.get('err') %}<p class="warn-msg">{{ request.query_params.get('err') }}</p>{% endif %}
+{% if request.query_params.get('ok') %}<p class="ok-msg">{{ request.query_params.get('ok') }}</p>{% endif %}
 {% if request.query_params.get('welcome') %}
 <div class="welcome"><b>Bước 2: Thực đơn.</b> Thêm nhóm món (Cà phê, Trà…), rồi thêm món kèm giá và ảnh; cuối trang thêm bàn theo khu.
   Xong thì sang <a href="/users">Nhân viên</a> để tạo tài khoản và <b>đổi PIN của chủ quán</b>.</div>
@@ -30,13 +31,38 @@
       <button class="btn pay">{{ icon('plus', 18) }} Thêm vào thực đơn</button>
     </form>
 
-    <h2>Thêm nhóm món</h2>
+    <h2 id="ds-ban-nhom">Nhóm món</h2>
+    <p class="hint">Sửa tên hoặc số thứ tự (nhỏ đứng trước) rồi bấm Lưu.{% if 'nhan_vien' in perms %} Chỉ xoá được nhóm không còn món.{% endif %}</p>
+    <div class="edit-list">
+      {% for c in cats %}
+      <form class="edit-row" method="post" action="/menu/category/{{ c.id }}">
+        <input name="name" value="{{ c.name }}" required aria-label="Tên nhóm">
+        <input name="sort" value="{{ c.sort }}" inputmode="numeric" class="er-sort" aria-label="Thứ tự" title="Thứ tự">
+        <span class="er-n hint">{{ counts.get(c.id, 0) }} món</span>
+        <button class="btn sm">Lưu</button>
+        {% if 'nhan_vien' in perms %}<button class="btn quiet sm danger" formaction="/menu/category/{{ c.id }}/delete"
+          onclick="return confirm('Xoá nhóm {{ c.name|e }}?')" title="Xoá nhóm">{{ icon('trash', 16) }}</button>{% endif %}
+      </form>
+      {% endfor %}
+    </div>
     <form class="inline" method="post" action="/menu/category">
-      <input name="name" placeholder="Trà sữa" required aria-label="Tên nhóm"><button class="btn">Thêm nhóm</button>
+      <input name="name" placeholder="Nhóm mới, vd Trà sữa" required aria-label="Tên nhóm"><button class="btn">Thêm nhóm</button>
     </form>
 
     <h2>Bàn</h2>
-    <div class="chips">{% for t in tables %}<span class="chip">{{ t.name }}<small>{{ t.area }}</small></span>{% endfor %}</div>
+    <p class="hint">Đổi tên, khu hoặc thứ tự rồi bấm Lưu.{% if 'nhan_vien' in perms %} Bàn đang có khách không xoá được.{% endif %}</p>
+    <div class="edit-list">
+      {% for t in tables %}
+      <form class="edit-row" method="post" action="/menu/table/{{ t.id }}">
+        <input name="name" value="{{ t.name }}" required aria-label="Tên bàn">
+        <input name="area" value="{{ t.area }}" list="areas" aria-label="Khu" class="er-area">
+        <input name="sort" value="{{ t.sort }}" inputmode="numeric" class="er-sort" aria-label="Thứ tự" title="Thứ tự">
+        <button class="btn sm">Lưu</button>
+        {% if 'nhan_vien' in perms %}<button class="btn quiet sm danger" formaction="/menu/table/{{ t.id }}/delete"
+          onclick="return confirm('Xoá bàn {{ t.name|e }} ({{ t.area|e }})?')" title="Xoá bàn">{{ icon('trash', 16) }}</button>{% endif %}
+      </form>
+      {% endfor %}
+    </div>
     <form class="inline" method="post" action="/menu/table">
       <input name="name" placeholder="Tên bàn, vd 9" required aria-label="Tên bàn">
       <input name="area" placeholder="Khu, vd Sân vườn" aria-label="Khu" list="areas">
@@ -48,7 +74,7 @@
   <section class="panel wide">
     <h2>Danh sách món <small>chạm ô ảnh để chụp/chọn ảnh · gạt “Bán” để ẩn món hết hàng</small></h2>
     <div class="menu-list">
-      <div class="ml-head"><span>Ảnh</span><span>Tên món / mô tả</span><span>Giá</span><span>Nhóm</span><span>Bán</span><span></span></div>
+      <div class="ml-head"><span>Ảnh</span><span>Tên món / mô tả</span><span>Giá</span><span>Nhóm</span><span>Bán</span><span></span><span></span></div>
       {% for it in items %}{% include "partials/menu_row.html" %}{% endfor %}
     </div>
   </section>

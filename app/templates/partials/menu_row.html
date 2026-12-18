@@ -20,5 +20,8 @@
     </select>
     <label class="switch" title="Đang bán"><input type="checkbox" name="active" value="true" {% if it.active %}checked{% endif %}><span></span></label>
     <button class="btn {{ 'saved' if saved }}">{{ 'Đã lưu' if saved else 'Lưu' }}</button>
+    {% if 'nhan_vien' in perms %}<button type="button" class="btn quiet danger ml-del" title="Xoá món" aria-label="Xoá món {{ it.name }}"
+      hx-post="/menu/item/{{ it.id }}/delete" hx-target="#item-{{ it.id }}" hx-swap="outerHTML"
+      hx-confirm="Xoá món {{ it.name }}? Hoá đơn cũ vẫn giữ tên và giá món này.">{{ icon('trash', 16) }}</button>{% endif %}
   </form>
 </div>
