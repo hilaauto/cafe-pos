@@ -24,6 +24,8 @@ FIELDS: dict[str, tuple[str, str]] = {
     "SHOP_PHONE": ("Số điện thoại", "In trên hoá đơn, hiện trên thực đơn khách"),
     "MENU_TAGLINE": ("Câu giới thiệu", "Một dòng dưới tên quán trên thực đơn khách"),
     "LOGO": ("Logo", ""),
+    "THEME": ("Bộ màu", ""),
+    "BG_IMAGE": ("Ảnh nền", ""),
     "PUBLIC_MENU_URL": ("Địa chỉ thực đơn cho khách", "VD: https://cafe.tenmien.com hoặc http://192.168.1.50:8088"),
     "WIFI_NAME": ("Tên Wi-Fi", "Hiện trên thực đơn khách và thẻ QR"),
     "WIFI_PASS": ("Mật khẩu Wi-Fi", ""),
@@ -61,9 +63,18 @@ BANKS: list[tuple[str, str]] = [
     ("970443", "SHB"), ("970448", "OCB"), ("970426", "MSB"), ("970454", "Bản Việt"),
 ]
 
+# Bộ màu: khoá -> (tên, 3 màu mẫu để vẽ ô chọn). CSS: [data-theme="khoá"] trong app.css
+THEMES: dict[str, tuple[str, tuple[str, str, str]]] = {
+    "xanh": ("Xanh men", ("#17332B", "#1F6F5C", "#E9ECE7")),
+    "nau": ("Nâu cà phê", ("#3B2A20", "#7A4E2D", "#EFE9E3")),
+    "hong": ("Hồng pastel", ("#5A2E45", "#B4507A", "#F6EEF1")),
+    "bien": ("Xanh biển", ("#16324A", "#2F6FA8", "#E8EDF2")),
+    "toi": ("Tối (ban đêm)", ("#0E1714", "#2E8C72", "#1B2420")),
+}
+
 _DEFAULTS = {
     "SHOP_NAME": config.SHOP_NAME, "SHOP_ADDRESS": config.SHOP_ADDRESS, "SHOP_PHONE": "",
-    "MENU_TAGLINE": config.MENU_TAGLINE, "LOGO": "", "PUBLIC_MENU_URL": config.PUBLIC_MENU_URL,
+    "MENU_TAGLINE": config.MENU_TAGLINE, "LOGO": "", "THEME": "xanh", "BG_IMAGE": "", "PUBLIC_MENU_URL": config.PUBLIC_MENU_URL,
     "WIFI_NAME": config.WIFI_NAME, "WIFI_PASS": config.WIFI_PASS,
     "BANK_ID": config.BANK_ID, "BANK_ACC": config.BANK_ACC, "BANK_ACC_NAME": config.BANK_ACC_NAME,
     "PRINTER_HOST": config.PRINTER_HOST, "PRINTER_PORT": str(config.PRINTER_PORT),

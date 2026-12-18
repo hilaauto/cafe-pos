@@ -1,9 +1,9 @@
 {% from "_icons.html" import icon %}<!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="{{ cfg.THEME or 'xanh' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17332B">
+  <meta name="theme-color" content="{{ THEMES.get(cfg.THEME or 'xanh', THEMES['xanh'])[1][0] }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="{{ '/img/' ~ cfg.LOGO if cfg.LOGO else '/pwa/icon-192.png' }}">
   <link rel="apple-touch-icon" href="/pwa/icon-192.png?v={{ cfg.LOGO or 'mac-dinh' }}">
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/static/app.css?v={{ cfg.ASSET_V }}">
   <script src="/static/htmx.min.js?v={{ cfg.ASSET_V }}"></script>
 </head>
-<body hx-boost="true" class="{% block bodyclass %}{% endblock %}">
+<body hx-boost="true" class="{% block bodyclass %}{% endblock %}{% if not me and cfg.BG_IMAGE %} has-bg{% endif %}"{% if not me and cfg.BG_IMAGE %} style="--bg-img: url(/img/{{ cfg.BG_IMAGE }})"{% endif %}>
   <script>document.addEventListener("htmx:afterSwap",e=>{const t=e.detail.target.querySelector?.(".toast");if(t)setTimeout(()=>t.remove(),3500)});</script>
   {% set path = request.url.path %}
   {% if me %}

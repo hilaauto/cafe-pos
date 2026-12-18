@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="{{ cfg.THEME or 'xanh' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17332B">
+  <meta name="theme-color" content="{{ THEMES.get(cfg.THEME or 'xanh', THEMES['xanh'])[1][0] }}">
   <title>Thực đơn · {{ cfg.SHOP_NAME }}</title>
   {% if cfg.LOGO %}<link rel="icon" href="/img/{{ cfg.LOGO }}"><link rel="apple-touch-icon" href="/img/{{ cfg.LOGO }}">{% endif %}
   <link rel="stylesheet" href="/static/app.css?v={{ cfg.ASSET_V }}">
   <link rel="stylesheet" href="/static/menu.css?v={{ cfg.ASSET_V }}">
 </head>
 <body class="pm-body">
-  <header class="pm-hero">
+  <header class="pm-hero{% if cfg.BG_IMAGE %} has-bg{% endif %}"{% if cfg.BG_IMAGE %} style="--bg-img: url(/img/{{ cfg.BG_IMAGE }})"{% endif %}>
     {% if cfg.LOGO %}<img class="pm-logo" src="/img/{{ cfg.LOGO }}" alt="Logo {{ cfg.SHOP_NAME }}">{% endif %}
     <p class="pm-kicker">Thực đơn</p>
     <h1>{{ cfg.SHOP_NAME }}</h1>

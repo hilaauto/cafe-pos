@@ -83,6 +83,34 @@
     <small class="hint">{{ FIELDS['MAX_DISCOUNT_PCT'][1] }}.</small>
   </section>
 
+  <section class="panel" id="giao-dien">
+    <h2>Giao diện</h2>
+    <fieldset class="theme-fs">
+      <legend>Bộ màu</legend>
+      <div class="theme-pick">
+        {% for k, (lab, sw) in THEMES.items() %}
+        <label><input type="radio" name="THEME" value="{{ k }}" {% if (cfg.THEME or 'xanh') == k %}checked{% endif %}
+               onchange="document.documentElement.dataset.theme=this.value">
+          <span class="sw-th" aria-hidden="true">{% for c in sw %}<i style="background:{{ c }}"></i>{% endfor %}</span>{{ lab }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <small class="hint">Bấm chọn để xem thử ngay, rồi bấm <b>Lưu cài đặt</b>. Màu vàng (bàn có khách) và đỏ (trễ, huỷ) giữ nguyên ở mọi bộ màu.</small>
+    <h3 class="sub-h">Ảnh nền</h3>
+    <div class="bg-row">
+      <label class="bg-box" title="Chạm để chọn ảnh nền">
+        {% if cfg.BG_IMAGE %}<img src="/img/{{ cfg.BG_IMAGE }}" alt="Ảnh nền hiện tại">{% else %}<span>+ Chọn ảnh</span>{% endif %}
+        <input type="file" name="bg_image" accept="image/*" hidden
+               onchange="const f=this.files[0];if(f){const b=this.closest('.bg-box');b.innerHTML='';const i=new Image();i.src=URL.createObjectURL(f);b.append(i,this)}">
+      </label>
+      <div class="logo-help">
+        <p class="hint">Hiện ở <b>màn đăng nhập</b> và đầu trang <b>thực đơn cho khách</b>. Màn bán hàng giữ nền trơn cho dễ đọc. Ảnh ngang (quán, ly cà phê) đẹp nhất; app tự nén nhỏ.</p>
+        {% if cfg.BG_IMAGE %}<button type="submit" class="btn quiet danger" formaction="/settings/bg/delete" formnovalidate
+          onclick="return confirm('Xoá ảnh nền?')">{{ icon('trash', 16) }} Xoá ảnh nền</button>{% endif %}
+      </div>
+    </div>
+  </section>
+
   <section class="panel print-panel" data-mode="{{ cfg.PRINT_MODE }}">
     <h2>Máy in hoá đơn</h2>
     <div class="print-grid">
