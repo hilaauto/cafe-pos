@@ -1,0 +1,10 @@
+# Dependabot: mỗi tháng kiểm tra bản mới của thư viện Python và image Docker, mở PR nếu có
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: "/"
+    schedule: { interval: monthly }
