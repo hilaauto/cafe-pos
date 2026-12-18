@@ -8,3 +8,7 @@ updates:
   - package-ecosystem: docker
     directory: "/"
     schedule: { interval: monthly }
+    ignore:
+      # Không tự đề xuất đổi bản Python (3.12 -> 3.x): đổi bản Python làm riêng, có test
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
