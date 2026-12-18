@@ -810,3 +810,6 @@ body.has-bg .stage.no-rail { background: transparent; }
 body.has-bg .login-head h1, body.has-bg .login-head .hint, body.has-bg .login-wrap > .hint, body.has-bg .login-wrap > form > .hint { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 .theme-fs { border: 0; padding: 0; margin: 0; }
 .theme-fs legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+.bg-box.picked { border-style: solid; border-color: var(--enamel); position: relative; }
+.bg-box.picked::after { content: "Bấm Lưu cài đặt để dùng ảnh này"; position: absolute; inset: auto 0 0 0; padding: 4px 6px; font-size: .72rem;
+  background: rgba(0, 0, 0, .6); color: #fff; text-align: center; }
