@@ -46,7 +46,7 @@ Chủ dự án là kỹ sư IT: trả lời bằng tiếng Việt, đi thẳng v
 python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
 ```
-Tự động: `pip install -r requirements-dev.txt && pytest -q` (51 test, dùng DB tạm). Thủ công, sau mỗi thay đổi giao diện: chạy lại luồng bàn → thêm món → gửi pha chế → /bar "Xong" → thanh toán → /report.
+Tự động: `pip install -r requirements-dev.txt && pytest -q` (55 test, dùng DB tạm). Thủ công, sau mỗi thay đổi giao diện: chạy lại luồng bàn → thêm món → gửi pha chế → /bar "Xong" → thanh toán → /report.
 
 ## Backlog (giai đoạn 2, làm theo thứ tự)
 1. Sửa hoá đơn đã thu (đổi hình thức TT, hoàn tiền) — quyền riêng + nhật ký ai sửa gì
@@ -63,6 +63,7 @@ Tự động: `pip install -r requirements-dev.txt && pytest -q` (51 test, dùng
 - v5.1: xoá hẳn nhân viên (`POST /users/{id}/delete`): chỉ khi đã khoá, không tự xoá mình, không xoá Quản trị cuối; hoá đơn/nhật ký giữ tên vì lưu `paid_by_name`/`user_name`.
 - v5.2: xoá dữ liệu bán hàng chỉ bằng dòng lệnh (`scripts/xoa-du-lieu-ban-hang.sh` → `python -m app.maintenance`), sao lưu kind `pre-wipe` trước, audit `sales_wipe`. **Không** thêm route/nút web cho việc này (chủ dự án đã quyết định, vì lý do an toàn).
 - v5.3: màn Quầy vẽ bàn thu nhỏ chia theo khu (`.q-zone`/`.q-plan`/`.q-tbl` + `.q-top`), tiêu đề hoá đơn kèm tên khu; danh sách món có ảnh thu nhỏ `/img/<tên>?w=96|192` (`images.thumb_path`, lưu `data/images/thumbs/`, không đưa vào sao lưu, xoá kèm ảnh gốc). Khu có chữ "mang" (Mang về/Mang đi) vẽ ô nét đứt, vẫn hiện tên bàn.
+- v5.4: hướng dẫn từng bước (tour) ở 3 màn: Quầy (`quay`), gọi món tại bàn (`order`), hộp tính tiền (`pay`). Bước khai báo bằng `<script type="application/json" data-tour="khoá">` ngay trong template; bộ chạy viết inline trong `base.html` (`window.Tour`, không thư viện). Tự hiện 1 lần/nhân viên, lưu `User.tours` qua `POST /me/tour/{khoá}` (khoá phải có trong `TOURS` ở main.py); nút "?" góc phải để xem lại; trang Tài khoản có "Xem lại hướng dẫn từ đầu" (`POST /me/tours/reset`). Bước nào không thấy trên màn (thiếu quyền, chưa bật QR/máy in, phiếu bàn đang đóng trên điện thoại) thì tự bỏ qua. **Đổi giao diện 3 màn này thì sửa luôn selector trong data-tour.** Không viết chữ `</script>` trong JS inline (có test chặn).
 - Đã biết, chưa làm: `main.py` chưa tách; forced-change chỉ bắt các PIN yếu trong danh sách `WEAK_PINS` (PIN kiểu 5555 chỉ bị chặn lúc đặt).
 
 ## Test giao diện
