@@ -40,6 +40,7 @@ Chủ dự án là kỹ sư IT: trả lời bằng tiếng Việt, đi thẳng v
 - Giảm giá: `discount_cap()` trong `main.py`. Thu ngân bị giới hạn theo `MAX_DISCOUNT_PCT` (Cài đặt), quản trị tới hết tạm tính, mọi trường hợp không âm. Vượt trần → chặn + audit `discount_denied`. `method` chỉ nhận `PAY_METHODS`.
 - PIN yếu: `auth.needs_pin_change()` + middleware ép về `/me?must=1` với tài khoản có quyền `nhan_vien`. `config.ALLOW_WEAK_PIN` chỉ để dev/test.
 - Sửa logic tiền, quyền, sao lưu → **chạy `pytest -q` trước khi xong** và thêm test cho hành vi mới.
+- **Chủ dự án yêu cầu: test xong mới bảo merge/pull.** Mọi thay đổi có giao diện phải chạy lại đúng thao tác người dùng trên trình duyệt thật (Playwright: bấm, chọn file, Lưu, F5 kiểm tra đã lưu), không chỉ test gọi thẳng API — lỗi ảnh nền v5.6 lọt qua vì test chỉ POST thẳng.
 
 ## Chạy & kiểm tra
 ```bash
