@@ -1,5 +1,11 @@
 # Cafe POS — quản lý quán cafe (FastAPI + HTMX + SQLite, 1 container)
 
+Phần mềm bán hàng cho quán cafe gia đình 2–3 thiết bị: sơ đồ bàn, gọi món, màn pha chế realtime, màn Quầy một người, tính tiền kèm QR VietQR, in hoá đơn LAN/trình duyệt, báo cáo + Excel, phân quyền nhân viên, nhật ký thao tác, sao lưu tự động (kể cả sang thư mục mạng), cài như app (PWA). Chạy trong mạng LAN của quán, **mất Internet vẫn bán được**.
+
+> **Dùng tự do, không hỗ trợ.** Dự án cá nhân, viết cho quán nhà mình và chia sẻ cho ai cần. Không nhận cài đặt, không hỗ trợ qua tin nhắn/điện thoại, không bảo đảm chạy đúng cho mọi trường hợp. Lỗi chức năng: mở Issue (có thể không được trả lời). Lỗi bảo mật: xem [SECURITY.md](SECURITY.md).
+
+**Giấy phép:** [AGPL-3.0](LICENSE). Bạn được dùng, sửa, cài cho quán khác, kể cả có thu phí cài đặt. Nếu bạn sửa mã nguồn rồi cho người khác dùng (kể cả qua mạng), bạn phải công khai mã nguồn đã sửa theo cùng giấy phép.
+
 ## Chạy nhanh trên Docker host (Proxmox/Portainer)
 
 ```bash
