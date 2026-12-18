@@ -101,7 +101,7 @@
       <label class="bg-box" title="Chạm để chọn ảnh nền">
         {% if cfg.BG_IMAGE %}<img src="/img/{{ cfg.BG_IMAGE }}" alt="Ảnh nền hiện tại">{% else %}<span>+ Chọn ảnh</span>{% endif %}
         <input type="file" name="bg_image" accept="image/*" hidden
-               onchange="const f=this.files[0];if(f){const b=this.closest('.bg-box');b.innerHTML='';const i=new Image();i.src=URL.createObjectURL(f);b.append(i,this)}">
+               onchange="previewBg(this)">
       </label>
       <div class="logo-help">
         <p class="hint">Hiện ở <b>màn đăng nhập</b> và đầu trang <b>thực đơn cho khách</b>. Màn bán hàng giữ nền trơn cho dễ đọc. Ảnh ngang (quán, ly cà phê) đẹp nhất; app tự nén nhỏ.</p>
@@ -166,6 +166,13 @@
 {% endblock %}
 {% block scripts %}
 <script>
+function previewBg(inp) {   // xem trước ảnh nền: KHÔNG xoá ô chọn file (để còn gửi lên khi bấm Lưu)
+  const f = inp.files[0], box = inp.closest('.bg-box');
+  if (!f || !box) return;
+  box.querySelectorAll('img, span').forEach(e => e.remove());
+  box.style.backgroundImage = 'url(' + window.URL.createObjectURL(f) + ')';
+  box.classList.add('picked');
+}
 function previewLogo(inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   const box = inp.closest('.logo-box');
