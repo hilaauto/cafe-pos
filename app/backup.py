@@ -5,7 +5,7 @@ Một bản sao lưu = một file .zip trong data/backups/:
   images/...     ảnh món và logo
   manifest.json  thông tin để nhận ra bản sao lưu (quán, thời điểm, số món, số hoá đơn, phiên bản)
 
-Không chứa secret.key: khôi phục sang máy mới thì mọi người chỉ phải đăng nhập lại.
+Không chứa secret.key, mật khẩu thư mục mạng (REMOTE_PASS), đăng nhập cloud (cloud.json): khôi phục sang máy mới thì mọi người chỉ phải đăng nhập lại.
 Khôi phục: kiểm tra file -> tự sao lưu dữ liệu hiện tại -> chép đè nội dung DB bằng backup API
 (không xoá file đang mở) -> bổ sung cột/bảng của phiên bản mới -> thay thư mục ảnh.
 """
@@ -88,8 +88,12 @@ def create(kind: str = "manual") -> BackupInfo:
         dst = sqlite3.connect(snap)
         try:
             src.backup(dst)   # bản chụp nhất quán, không khoá quán lâu
+            # mật khẩu thư mục mạng không đi theo file sao lưu (file có thể lên cloud); vacuum để không sót trong trang trống
+            dst.execute("delete from app_setting where key='REMOTE_PASS'")
+            dst.commit()
+            dst.execute("vacuum")
             meta = {"app": "cafe-pos", "version": APP_VERSION, "created": datetime.now().isoformat(timespec="seconds"),
-                    "kind": kind, **_counts(dst)}
+                    "kind": kind, "clean": True, **_counts(dst)}
         finally:
             dst.close()
             src.close()
@@ -223,6 +227,7 @@ def restore(path: Path) -> BackupInfo:
     from .settings import S
 
     validate(path)
+    remote_pass = S.REMOTE_PASS          # giữ mật khẩu thư mục mạng đang dùng
     safety = create("pre-restore")
     with tempfile.TemporaryDirectory(dir=BACKUP_DIR) as tmp:
         tmpdir = Path(tmp)
@@ -247,6 +252,10 @@ def restore(path: Path) -> BackupInfo:
         engine.dispose()
         init_db()          # bản sao lưu cũ: bổ sung bảng/cột của phiên bản hiện tại
         S.reload()
+        if remote_pass:
+            from sqlmodel import Session
+            with Session(engine) as s:
+                S.save(s, {"REMOTE_PASS": remote_pass})
         # ảnh: thay nội dung thư mục (giữ chính thư mục vì có thể là điểm mount)
         config.IMG_DIR.mkdir(parents=True, exist_ok=True)
         for f in config.IMG_DIR.iterdir():
@@ -274,11 +283,12 @@ def _due(now: datetime, hhmm: str, last: datetime | None) -> bool:
 
 async def scheduler() -> None:
     """Chạy nền trong app: đến giờ đã đặt thì tạo bản sao lưu tự động và dọn bản cũ."""
-    from . import audit
+    from . import audit, cloud_backup
     from .settings import S
     while True:
         try:
             await asyncio.sleep(60)
+            cloud_backup.kick()         # có bản chưa gửi được (mất mạng...) thì thử lại; không có gì thì thôi
             if S.AUTO_BACKUP != "1":
                 continue
             autos = [b for b in list_backups() if b.kind == "auto"]
@@ -287,6 +297,7 @@ async def scheduler() -> None:
                 from . import remote_backup
                 b = await asyncio.to_thread(create, "auto")
                 await asyncio.to_thread(remote_backup.after_backup, S, b)
+                cloud_backup.kick()
                 n = prune(int(S.BACKUP_KEEP or 30))
                 audit.record(None, "backup_create", b.name, f"tự động, {b.size / 1e6:.1f} MB"
                              + (f", dọn {n} bản cũ" if n else ""), user_name="Hệ thống")
