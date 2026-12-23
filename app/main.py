@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from . import audit, auth, backup, config, dashboard, pwa, remote_backup, events, images, logsetup, printing, receipt, reports
+from . import audit, auth, backup, cloud_backup, config, dashboard, pwa, remote_backup, events, images, logsetup, printing, receipt, reports
 from .settings import BANKS, CHECKBOXES, FIELDS, HOME_SCREENS, PRINT_MODES, THEMES, S
 from .db import get_session, init_db
 from .models import Category, DiningTable, Item, Order, OrderLine, User
@@ -1319,7 +1319,7 @@ def backup_page(request: Request, msg: str = "", err: str = "", new: str = ""):
     last = (S.REMOTE_LAST or "").split("|", 2)
     remote_last = {"ok": last[0] == "ok", "at": last[1], "msg": last[2]} if len(last) == 3 else None
     return render(request, "backup.html", items=items, msg=msg, err=err, new=new, last_auto=autos[0] if autos else None,
-                  remote_last=remote_last,
+                  remote_last=remote_last, cloud=cloud_backup.view(), cloud_folder=cloud_backup.default_folder(S.SHOP_NAME),
                   free_gb=usage.free / 1e9, total_mb=sum(b.size for b in items) / 1e6)
 
 
@@ -1331,6 +1331,7 @@ async def backup_create(request: Request):
         log.exception("Tạo bản sao lưu lỗi")
         return _bk_redirect(err=f"Không tạo được bản sao lưu: {e}")
     audit.record(request, "backup_create", b.name, f"bấm tay, {b.size / 1e6:.1f} MB")
+    cloud_backup.kick()
     err = await asyncio.to_thread(remote_backup.after_backup, S, b, request)
     if S.REMOTE_BACKUP == "1" and S.REMOTE_PATH:
         if err:
@@ -1473,6 +1474,102 @@ async def backup_remote_fetch(name: str, request: Request):
     except remote_backup.RemoteError as e:
         return _bk_redirect(err=str(e))
     audit.record(request, "backup_remote_fetch", name, "lấy về máy để khôi phục")
+    return RedirectResponse(f"/backup/restore/{p.name}", status_code=303)
+
+
+# ---- sao lưu lên Nextcloud / Google Drive
+def _cloud_on(request: Request, target: str) -> RedirectResponse:
+    """Vừa kết nối xong: tạo một bản mới và gửi lên. Thư mục đã có bản cũ thì nhắc, tránh hai quán dùng chung."""
+    name = cloud_backup.NAMES[target]
+    folder = cloud_backup.load()[target].get("folder", "")
+    audit.record(request, "backup_cloud_settings", name, f"kết nối, thư mục {folder}")
+    try:
+        have = len(cloud_backup.listing(target))
+    except cloud_backup.CloudError as e:
+        cloud_backup.update(target, error=str(e), error_at=0)
+        return _bk_redirect(err=f"{name}: {e}")
+    if have:       # chưa gửi gì vội: có thể là máy mới cần khôi phục, hoặc nhập nhầm thư mục của quán khác
+        cloud_backup.update(target, hold=True)
+        return _bk_redirect(f"Đã kết nối {name}.", err=f"Thư mục “{folder}” đã có {have} bản sao lưu. Của quán này thì bấm "
+                            "“Đúng thư mục, bắt đầu gửi”, hoặc xem và khôi phục. Của quán khác thì ngắt kết nối, đặt tên thư mục khác.")
+    backup.create("manual")
+    cloud_backup.kick()
+    return _bk_redirect(f"Đã kết nối {name}. Đang gửi bản đầu tiên, tải lại trang sau ít phút để xem kết quả.")
+
+
+@app.post("/backup/cloud/nextcloud")
+def backup_nextcloud(request: Request, url: str = Form(""), user: str = Form(""), password: str = Form(""), folder: str = Form("")):
+    try:
+        cloud_backup.nextcloud_save(url[:300], user[:200], password[:300], folder[:200])
+    except cloud_backup.CloudError as e:
+        return _bk_redirect(err=str(e))
+    return _cloud_on(request, "nextcloud")
+
+
+@app.post("/backup/cloud/google")
+def backup_google(client_id: str = Form(""), client_secret: str = Form(""), folder: str = Form("")):
+    old = cloud_backup.load().get("google", {})
+    try:
+        cloud_backup.google_begin(client_id[:300] or old.get("client_id", ""), client_secret[:300] or old.get("client_secret", ""),
+                                  folder[:200])
+    except cloud_backup.CloudError as e:
+        return _bk_redirect(err=str(e))
+    return RedirectResponse("/backup#google", status_code=303)
+
+
+@app.post("/backup/cloud/google/done")
+def backup_google_done(request: Request):
+    try:
+        if not cloud_backup.google_finish():
+            return _bk_redirect(err="Google chưa báo xong. Nhập mã, bấm Cho phép, đợi vài giây rồi thử lại.")
+    except cloud_backup.CloudError as e:
+        return _bk_redirect(err=str(e))
+    return _cloud_on(request, "google")
+
+
+def _cloud_target(target: str) -> str:
+    if target not in cloud_backup.NAMES:
+        raise HTTPException(404)
+    return target
+
+
+@app.post("/backup/cloud/{target}/off")
+def backup_cloud_off(target: str, request: Request):
+    cloud_backup.disconnect(_cloud_target(target))
+    audit.record(request, "backup_cloud_settings", cloud_backup.NAMES[target], "ngắt kết nối")
+    return _bk_redirect(f"Đã ngắt {cloud_backup.NAMES[target]}. Các bản đã gửi vẫn còn trên đó.")
+
+
+@app.post("/backup/cloud/{target}/send")
+def backup_cloud_send(target: str):
+    if not cloud_backup.connected(_cloud_target(target)):
+        return _bk_redirect(err="Chưa kết nối dịch vụ này.")
+    cloud_backup.update(target, hold=False, error="", error_at=0)
+    backup.create("manual")
+    cloud_backup.sync()
+    if err := cloud_backup.load()[target].get("error"):
+        return _bk_redirect(err=f"{cloud_backup.NAMES[target]}: {err}")
+    return _bk_redirect(f"Đã gửi bản mới nhất lên {cloud_backup.NAMES[target]}.")
+
+
+@app.get("/backup/cloud/{target}/list", response_class=HTMLResponse)
+def backup_cloud_list(target: str, request: Request):
+    rows, err = [], ""
+    try:
+        rows = cloud_backup.listing(_cloud_target(target))
+    except cloud_backup.CloudError as e:
+        err = str(e)
+    return render(request, "partials/cloud_list.html", rows=rows, err=err, target=target, where=cloud_backup.NAMES[target],
+                  local={b.name for b in backup.list_backups()})
+
+
+@app.post("/backup/cloud/{target}/fetch/{name}")
+def backup_cloud_fetch(target: str, name: str, request: Request):
+    try:
+        p = cloud_backup.fetch(_cloud_target(target), name)
+    except cloud_backup.CloudError as e:
+        return _bk_redirect(err=str(e))
+    audit.record(request, "backup_cloud_fetch", name, f"lấy từ {cloud_backup.NAMES[target]} về máy để khôi phục")
     return RedirectResponse(f"/backup/restore/{p.name}", status_code=303)
 
 

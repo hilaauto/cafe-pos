@@ -45,6 +45,54 @@
   </section>
 </div>
 
+{% macro cloud_on(t, name) %}{% set c = cloud[t] %}
+  {% if c.busy %}<p class="hint">Đang gửi bản mới nhất…</p>
+  {% elif c.error %}<p class="warn-msg">{{ c.error }} App tự thử lại sau một giờ.</p>
+  {% elif c.hold %}<p class="warn-msg">Thư mục này đã có bản sao lưu từ trước nên app chưa gửi gì. Nếu của quán khác, ngắt kết nối và đặt tên khác.</p>
+  {% elif c.last %}<p class="ok-msg">Lần gửi gần nhất {{ c.last_at }}</p>{% endif %}
+  <p class="hint">Thư mục <b>{{ c.folder }}</b>{% if c.url %} tại {{ c.url }}{% endif %}</p>
+  <div class="row-btns">
+    <button type="button" class="btn" hx-get="/backup/cloud/{{ t }}/list" hx-target="#cloud-list" hx-swap="innerHTML">Xem và khôi phục</button>
+    <form method="post" action="/backup/cloud/{{ t }}/send" hx-boost="false" onsubmit="this.querySelector('button').disabled=true"><button class="btn quiet">{{ 'Đúng thư mục, bắt đầu gửi' if c.hold else 'Gửi ngay' }}</button></form>
+    <form method="post" action="/backup/cloud/{{ t }}/off" hx-boost="false" onsubmit="return confirm('Ngắt kết nối {{ name }}?')"><button class="btn quiet danger">Ngắt kết nối</button></form>
+  </div>
+{% endmacro %}
+<section class="panel bk-cloud">
+  <h2>Gửi lên Nextcloud và Google Drive</h2>
+  <p class="hint">Mỗi bản sao lưu được gửi thêm lên đây, máy chủ hay cả quán gặp sự cố vẫn lấy lại được. Mỗi quán dùng một thư mục riêng.</p>
+  <div class="bk-clouds">
+    <div class="bk-c"><h3>Nextcloud</h3>
+    {% if cloud.nextcloud.on %}{{ cloud_on("nextcloud", "Nextcloud") }}{% else %}
+      <form method="post" action="/backup/cloud/nextcloud" hx-boost="false">
+        <label class="field">Địa chỉ<input name="url" placeholder="https://cloud.tenmien.com" autocomplete="off" required></label>
+        <label class="field">Tên đăng nhập<input name="user" autocomplete="off" required></label>
+        <label class="field">Mật khẩu ứng dụng<input name="password" type="password" autocomplete="new-password" required>
+          <small class="hint">Tạo trong Nextcloud: Cài đặt cá nhân, Bảo mật. Đừng dùng mật khẩu chính.</small></label>
+        <label class="field">Thư mục<input name="folder" value="{{ cloud_folder }}" required></label>
+        <button class="btn">Kiểm tra và kết nối</button>
+      </form>{% endif %}</div>
+    <div class="bk-c" id="google"><h3>Google Drive</h3>
+    {% if cloud.google.on %}{{ cloud_on("google", "Google Drive") }}
+    {% elif cloud.google.code %}
+      <ol><li>Mở <a href="https://www.google.com/device" target="_blank" rel="noopener">google.com/device</a> trên máy hoặc điện thoại bất kỳ.</li>
+        <li>Nhập mã <b class="bk-code">{{ cloud.google.code }}</b></li><li>Chọn tài khoản Google, bấm Cho phép.</li></ol>
+      <div class="row-btns"><form method="post" action="/backup/cloud/google/done" hx-boost="false"><button class="btn pay">Đã cho phép xong</button></form>
+        <form method="post" action="/backup/cloud/google/off" hx-boost="false"><button class="btn quiet">Làm lại</button></form></div>
+    {% else %}
+      <form method="post" action="/backup/cloud/google" hx-boost="false">
+        <label class="field">Client ID<input name="client_id" value="{{ cloud.google.client_id }}" autocomplete="off" spellcheck="false" required></label>
+        <label class="field">Client secret<input name="client_secret" type="password" autocomplete="new-password" {% if cloud.google.has_secret %}placeholder="đã lưu (để trống = giữ)"{% else %}required{% endif %}></label>
+        <label class="field">Thư mục<input name="folder" value="{{ cloud.google.folder or cloud_folder }}" required></label>
+        <button class="btn">Lấy mã kết nối</button>
+      </form>
+      <details><summary>Lấy Client ID ở đâu?</summary><p class="hint">Đã có sẵn từ phần mềm khác của mình thì dùng lại được.</p>
+        <ol><li>Vào <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a>, tạo dự án, bật Google Drive API.</li>
+        <li>Google Auth Platform, phần Audience: chọn External rồi bấm <b>Publish app</b>. Bỏ bước này thì 7 ngày sau mất kết nối.</li>
+        <li>Phần Clients: tạo client loại <b>TVs and Limited Input devices</b>, chép Client ID và Client secret vào đây.</li></ol></details>{% endif %}</div>
+  </div>
+  <div id="cloud-list" class="bk-remote-list"></div>
+</section>
+
 <section class="panel bk-remote">
   <h2>Gửi kèm sang thư mục chia sẻ qua mạng</h2>
   <p class="hint">Mỗi lần sao lưu (bấm tay hoặc tự động), app gửi thêm một bản sang máy tính khác hoặc NAS trong mạng của quán.

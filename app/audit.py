@@ -59,6 +59,10 @@ ACTIONS: dict[str, tuple[str, str, str]] = {
     "backup_remote": ("Gửi bản sao lưu ra thư mục mạng", "info", "admin"),
     "backup_remote_fail": ("Gửi sao lưu ra thư mục mạng lỗi", "danger", "admin"),
     "backup_remote_settings": ("Đổi thư mục mạng sao lưu", "warn", "admin"),
+    "backup_cloud": ("Gửi bản sao lưu lên cloud", "info", "admin"),
+    "backup_cloud_fail": ("Gửi sao lưu lên cloud lỗi", "danger", "admin"),
+    "backup_cloud_settings": ("Đổi kết nối cloud sao lưu", "warn", "admin"),
+    "backup_cloud_fetch": ("Lấy bản sao lưu từ cloud", "warn", "admin"),
     "backup_remote_fetch": ("Lấy bản sao lưu từ thư mục mạng", "warn", "admin"),
 }
 
